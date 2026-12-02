@@ -30,6 +30,48 @@ Board thật hiện chạy firmware LED trong `source/stm32-blink/`, đã đư�
 
 Mỗi bo gate driver có hai kênh cách ly độc lập. Nguồn lý tưởng A2415S cấp +15 V và COM cho HCPL-3120, COM nối emitter tương ứng. Điện trở đầu vào LED trong mạch STM32 là 180 Ω cho mức logic 3,3 V. Điện trở gate là 8,2 Ω. Bus DC mô phỏng 300 V. Những giá trị linh kiện này thuộc mô hình.
 
+
+## Map chân WeAct STM32G431CBU6
+
+Bảng đầy đủ trên web tại `#stm32-pinmap` ghi số giắc P1/P2, tên GPIO, tên in trên board, số chân chip QFN48 và đầu dây cần nối. Hình board nhìn mặt chip, USB-C bên trái, P1 phía dưới và P2 phía trên. Sơ đồ con WEACT-G431 trong CircuitJS cũng có chú thích I/O.
+
+| Tín hiệu | GPIO / nhãn board | Giắc | Chân QFN48 | Cấu hình |
+| --- | --- | --- | --- | --- |
+| UH | PA8 / A8 | P1.10 | 30 | TIM1_CH1 AF6 |
+| UL | PB13 / B13 | P1.6 | 26 | TIM1_CH1N AF6 |
+| VH | PA9 / A9 | P1.11 | 31 | TIM1_CH2 AF6 |
+| VL | PB14 / B14 | P1.7 | 27 | TIM1_CH2N AF6 |
+| WH | PA10 / A10 | P1.12 | 32 | TIM1_CH3 AF6 |
+| WL | PB15 / B15 | P1.8 | 28 | TIM1_CH3N AF4 |
+| Tăng | PB0 / B0 | P2.9 | 17 | Input pull-up, nhấn nối GND |
+| Giảm | PB1 / B1 | P2.10 | 18 | Input pull-up, nhấn nối GND |
+| LED 7 mức | PC6 / C6 | P1.9 | 29 | Output, mức cao bật LED |
+| KEY trên board | PC13 / C13 | P2.24 | 2 | Input pull-down, nhấn mức cao |
+| BOOT0 | PB8 / B8 | P1.23 | 46 | Nút chọn boot |
+| RESET | PG10/NRST | P2.19 | 7 | Nhấn kéo xuống GND |
+| SWDIO | PA13 / DIO | P3.2 | 36 | Debug |
+| SWCLK | PA14 / CLK | P3.3 | 37 | Debug |
+
+PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối COM phía đầu vào PWM của ba bo và GND của hai nút. Nguồn gate cách ly dùng COM/emitter riêng cho từng kênh. USB-C dùng PA11 D− và PA12 D+. VCC là đầu vào ổn áp, 3V3 là nguồn logic, V+ là VREF+ và VB là nguồn dự phòng RTC. Các đường nguồn được ghi chi tiết trên web.
+
+Đối chiếu sơ đồ QFN48 V1.0 và bảng 12–13 của datasheet ST trong kho hãng. [WeAct Studio](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
+
+## LED PC6 báo 7 mức trên web
+
+Mức 0 tắt liên tục. Mức nghịch sáng 25% chu kỳ và mức thuận sáng 75% chu kỳ. Chu kỳ mức 1/2/3 lần lượt 2000/1000/500 ms.
+
+| Mức | Sáng | Tắt |
+| --- | --- | --- |
+| −3 | 125 ms | 375 ms |
+| −2 | 250 ms | 750 ms |
+| −1 | 500 ms | 1500 ms |
+| 0 | Tắt liên tục | Tắt liên tục |
+| +1 | 1500 ms | 500 ms |
+| +2 | 750 ms | 250 ms |
+| +3 | 375 ms | 125 ms |
+
+Đèn trên giao diện phản ánh mức đang chọn theo thời gian thực trình duyệt, độc lập với nhịp bộ giải CircuitJS. Quy ước này dùng LED PC6 có sẵn trên board. Board thật đang chạy firmware blink riêng đã nạp trước đó.
+
 ## Chế độ xem
 
 - Sơ đồ CircuitJS cho phép bấm đúp các bo driver và module SEMiX để xem linh kiện bên trong.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createSTM32, clockHz, deadTime, levelHz, pwmPeriod} from './stm32-runtime.mjs';
+import {createSTM32, clockHz, deadTime, levelHz, pwmPeriod, levelLedTiming} from './stm32-runtime.mjs';
 
 const timer = createSTM32();
 let time = 0;
@@ -39,3 +39,15 @@ assert.throws(() => timer.setLevel(-4));
 assert.throws(() => timer.setLevel(1.5));
 assert.throws(() => timer.advance(0));
 console.log('PASS seven levels, both directions, reversal, zero output, complementary gates, 4 µs dead time, invalid inputs');
+
+assert.deepEqual(levelLedTiming(0), {onMs: 0, offMs: 0});
+for (const level of [1, 2, 3]) {
+  const forward = levelLedTiming(level), reverse = levelLedTiming(-level);
+  assert.equal(forward.onMs, reverse.offMs);
+  assert.equal(forward.offMs, reverse.onMs);
+  assert.ok(forward.onMs > forward.offMs);
+  assert.ok(reverse.onMs < reverse.offMs);
+  assert.equal(forward.onMs + forward.offMs, [0, 2000, 1000, 500][level]);
+}
+assert.throws(() => levelLedTiming(4));
+console.log('PASS PC6 LED seven levels, directional duty cycle, timing and zero state');

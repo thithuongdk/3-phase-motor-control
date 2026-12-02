@@ -139,14 +139,14 @@
     <ln x="912 416 956 416" te="E"/>
   </ccm>
   <ccm nm="WEACT-G431" f="1" sx="8" sy="13">
-    <ext nm="UH" nd="1" ps="0" sd="3"/>
-    <ext nm="UL" nd="2" ps="1" sd="3"/>
-    <ext nm="VH" nd="3" ps="5" sd="3"/>
-    <ext nm="VL" nd="4" ps="6" sd="3"/>
-    <ext nm="WH" nd="5" ps="10" sd="3"/>
-    <ext nm="WL" nd="6" ps="11" sd="3"/>
+    <ext nm="UH PA8" nd="1" ps="0" sd="3"/>
+    <ext nm="UL PB13" nd="2" ps="1" sd="3"/>
+    <ext nm="VH PA9" nd="3" ps="5" sd="3"/>
+    <ext nm="VL PB14" nd="4" ps="6" sd="3"/>
+    <ext nm="WH PA10" nd="5" ps="10" sd="3"/>
+    <ext nm="WL PB15" nd="6" ps="11" sd="3"/>
     <x x="80 56 140 56" f="4" si="24" te="WEACT-G431 | STM32G431CBU6 / TIM1"/>
-    <x x="80 90 140 90" f="4" si="16" te="PB0: Tăng   PB1: Giảm   Mức −3…0…+3"/>
+    <x x="80 90 140 90" f="4" si="16" te="Tăng PB0 (P2.9) / Giảm PB1 (P2.10) / nhấn nối GND"/>
     <x x="80 116 140 116" f="4" si="14" te="TIM1 phát 6 xung SVPWM. Tần số đóng cắt 10 kHz."/>
     <ExtVoltage x="168 144 120 144" nn="1" wf="1" fr="10000" maxv="3.3" nm="PA8_UH"/>
     <ln x="168 144 232 144" te="UH"/>
@@ -160,6 +160,14 @@
     <ln x="616 144 680 144" te="WH"/>
     <ExtVoltage x="616 240 568 240" nn="6" wf="1" fr="10000" maxv="3.3" nm="PB15_WL"/>
     <ln x="616 240 680 240" te="WL"/>
+    <x x="80 310 140 310" f="4" si="16" te="UH: PA8 / P1.10 / CH1 AF6   UL: PB13 / P1.6 / CH1N AF6"/>
+    <x x="80 336 140 336" f="4" si="16" te="VH: PA9 / P1.11 / CH2 AF6   VL: PB14 / P1.7 / CH2N AF6"/>
+    <x x="80 362 140 362" f="4" si="16" te="WH: PA10 / P1.12 / CH3 AF6   WL: PB15 / P1.8 / CH3N AF4"/>
+    <x x="80 400 140 400" f="4" si="16" te="PC6 / C6 / P1.9: LED 7 mức. GPIO output, sáng ở mức cao." co="#7dd3fc"/>
+    <x x="80 426 140 426" f="4" si="15" te="Nghịch: sáng 25% / thuận: sáng 75%. Chu kỳ 2 s, 1 s, 0.5 s. Mức 0: tắt."/>
+    <x x="80 464 140 464" f="4" si="15" te="GND: COM đầu PWM. USB-C: nguồn 5 V, PA11 D- / PA12 D+."/>
+    <x x="80 490 140 490" f="4" si="15" te="SWD: PA13 DIO / PA14 CLK / 3V3 / GND. NRST: RESET."/>
+    <x x="80 516 140 516" f="4" si="15" te="PB8: BOOT0. PC13: KEY (nhấn mức cao). Hai nút tốc độ dùng pull-up."/>
   </ccm>
   <ccm nm="Gate driver" f="1" sx="10" sy="4">
     <ext nm="PWM H" nd="1" ps="0" sd="2"/>
@@ -293,7 +301,7 @@
   <Ammeter x="1168 304 1216 304" f="2" me="0" sc="0"/>
   <ln x="76 427 30 427" te="COM"/>
   <g x="76 427 76 451"/>
-  <x x="60 404 120 404" f="4" si="13" te="PB0 Tăng / PB1 Giảm / 7 mức" co="#7dd3fc"/>
+  <x x="60 404 120 404" f="4" si="13" te="PB0/PB1: nút / PC6: LED 7 mức" co="#7dd3fc"/>
   <ThreePhaseMotor x="1232 272 1408 272" f="256" rs="1.305" rr="2.448" ls="0.0882" lr="0.0891" lm="0.0861" b="0.05" j="0.0030"/>
   <w x="1232 176 1254 188"/>
   <w x="1408 272 1386 260"/>

@@ -1,4 +1,4 @@
-import {createSTM32,clockHz,names,logicVoltage,levelHz} from './stm32-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelHz,levelLedTiming} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 
@@ -9,6 +9,7 @@ const decrease=byId('decrease');
 const increase=byId('increase');
 const poles=byId('poles');
 let level=0;
+let ledEpoch=performance.now();
 const frequencyChart=byId('frequency-chart');
 const inertia=byId('inertia');
 
@@ -140,6 +141,8 @@ function updateControls() {
   byId('setpoint').textContent=description;
   byId('target-rpm').textContent=synchronousRpm(commandHz());
   byId('level-frequency').textContent=commandHz()+' Hz';
+  const ledTiming=levelLedTiming(level);
+  byId('level-led-timing').textContent=level===0?'Mức 0 · đèn tắt':'Sáng '+ledTiming.onMs+' ms · tắt '+ledTiming.offMs+' ms';
   decrease.disabled=!controller||!motor||level===-3;
   increase.disabled=!controller||!motor||level===3;
   document.querySelectorAll('[data-level]').forEach(item=>{
@@ -153,6 +156,7 @@ function updateControls() {
 }
 function changeLevel(delta) {
   level=Math.max(-3,Math.min(3,level+delta));
+  ledEpoch=performance.now();
   updateControls();
   if(level!==0) startTiming();
 }
@@ -202,6 +206,12 @@ function renderRotor(now) {
 }
 
 function render(now) {
+  const {onMs, offMs}=levelLedTiming(level);
+  const ledOn=level!==0&&(now-ledEpoch)%(onMs+offMs)<onMs;
+  const led=byId('level-led');
+  led.dataset.on=String(ledOn);
+  led.setAttribute('aria-label','LED C6 '+(ledOn?'đang sáng':'đang tắt'));
+  byId('level-led-state').textContent=level===0?'Tắt · mức 0':(ledOn?'Sáng':'Tắt')+' · mức '+(level>0?'+':'')+level;
   renderRotor(now);
   if(now-lastDisplayFrame>=100) {
     refreshReadouts();

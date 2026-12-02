@@ -75,3 +75,12 @@ export function createSTM32() {
     advance
   };
 }
+
+// PC6 user LED on the WeAct QFN48 board. Timing is expressed in milliseconds.
+export function levelLedTiming(level) {
+  if (!Number.isInteger(level) || level < -3 || level > 3) throw new Error('Invalid speed level');
+  if (level === 0) return {onMs: 0, offMs: 0};
+  const periodMs = [0, 2000, 1000, 500][Math.abs(level)];
+  const onMs = periodMs * (level > 0 ? .75 : .25);
+  return {onMs, offMs: periodMs - onMs};
+}

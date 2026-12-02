@@ -101,19 +101,27 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 #loading,#solver{color:#f9c89f}.help{font-size:13px}.help a{color:#7dd3fc} [hidden]{display:none!important}
 @media(max-width:950px){.workspace{grid-template-columns:1fr}.motor-sidebar{grid-row:1}.motor-card{grid-template-columns:auto 1fr;column-gap:16px;justify-items:start;text-align:left}.motor-card h2,.rotor-note{grid-column:2}.inertia-control{grid-column:1 / -1}.rotor-housing{grid-row:1 / 4;width:98px}.rotor-face{width:64px}.rotor-face::after{height:12px;width:6px;top:4px}}
 @media(max-width:720px){main{padding:12px}.values{margin-left:0}iframe{height:65vh;min-height:430px}}
+
+.board-map{border:1px solid #38505a;border-radius:8px;background:#111b29;padding:16px;display:grid;gap:14px;min-width:0;font-size:14px;line-height:1.5;scroll-margin-top:12px}
+.board-map h2{font-size:22px;margin:0}.board-map h3{font-size:17px;margin:0 0 8px}.board-map p{font-size:14px;line-height:1.5}.board-map a{color:#7dd3fc}
+.board-map figure{margin:0}.board-map img{display:block;width:100%;max-width:1000px;height:auto;border-radius:6px}.board-map figcaption{margin-top:6px;color:#b6c3d8}
+.board-table-wrap{overflow:auto;max-width:100%}.board-table{width:100%;border-collapse:collapse;font-size:14px}.board-table th,.board-table td{border:1px solid #38505a;padding:8px 10px;text-align:left;vertical-align:top}.board-table th{background:#192b40;color:#f0f4fe}.board-table td:first-child{font-weight:650}.board-table code{white-space:nowrap;color:#a5e3ff}.board-headers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.board-table caption{text-align:left;font-size:16px;font-weight:650;margin-bottom:8px}.board-map .used-pin{background:#173142}.board-map td small{display:block;color:#b6c3d8;font-size:13px}.board-map .connection-note{padding:10px 12px;border-left:3px solid #7dd3fc;background:#162436}.board-map ul{margin:0;padding-left:22px;color:#d2def2}.board-map li+li{margin-top:7px}
+@media(max-width:720px){.board-map{padding:12px}.board-headers{grid-template-columns:1fr}.board-table th,.board-table td{padding:7px}.io-table{min-width:690px}}
+.led-panel{padding:12px 14px;border:1px solid #38505a;border-radius:8px;background:#111b29;display:grid;gap:10px}.led-panel h2{font-size:16px;margin:0}.led-readout{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}.level-led{display:inline-block;width:20px;height:20px;flex-shrink:0;border-radius:50%;border:2px solid #506377;background:#15213a}.level-led[data-on=true]{background:#60a5fa;border-color:#bfdbfe;box-shadow:0 0 12px #60a5fa}.led-panel details{font-size:14px}.led-panel summary{cursor:pointer}.led-panel table{margin:10px 0}.led-panel p{font-size:14px;line-height:1.5}
 </style>
 </head>
 <body><main>
-<header class="top"><div><h1>Nghịch lưu IGBT ba pha</h1><p>WEACT-G431 · STM32G431CBU6 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p></div><nav class="page-jump" aria-label="Hướng dẫn"><a href="#speed-guide">Tốc độ động cơ</a><a href="#scope-guide">Cách đọc hiện sóng</a><a href="#stm32-frequency">Tần số STM32</a><a href="#component-guide">Linh kiện</a></nav></header>
+<header class="top"><div><h1>Nghịch lưu IGBT ba pha</h1><p>WEACT-G431 · STM32G431CBU6 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p></div><nav class="page-jump" aria-label="Hướng dẫn"><a href="#speed-guide">Tốc độ động cơ</a><a href="#scope-guide">Cách đọc hiện sóng</a><a href="#stm32-frequency">Tần số STM32</a><a href="#stm32-pinmap">Chân WeAct G431</a><a href="#component-guide">Linh kiện</a></nav></header>
 <section class="controls" aria-label="Điều khiển STM32G431">
 <div class="level-control"><strong>Mức tốc độ · <span id="level-frequency">0 Hz</span></strong>
-<div class="level-buttons"><button id="decrease" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="increase" type="button" disabled>+ Tăng</button></div>
+<div class="level-buttons"><button id="decrease" type="button" title="Nút ngoài Giảm nối PB1 (B1), P2.10, kéo xuống GND khi nhấn" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="increase" type="button" title="Nút ngoài Tăng nối PB0 (B0), P2.9, kéo xuống GND khi nhấn" disabled>+ Tăng</button></div>
 <div class="level-scale" aria-label="Bảy mức tốc độ"><span data-level="-3">−3</span><span data-level="-2">−2</span><span data-level="-1">−1</span><span data-level="0" aria-current="true">0</span><span data-level="1">+1</span><span data-level="2">+2</span><span data-level="3">+3</span></div>
 </div>
 <button id="reset" disabled>Đặt lại</button>
 <button id="expand" type="button">Phóng to sơ đồ</button>
 <div class="values" aria-live="polite"><span>Tần số điện của khung PWM<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
 </section>
+<section class="led-panel" aria-labelledby="level-led-title"><h2 id="level-led-title">LED C6 · Báo mức tốc độ</h2><div class="led-readout"><span id="level-led" class="level-led" role="img" aria-label="LED C6 đang tắt"></span><strong id="level-led-state">Tắt · mức 0</strong><span id="level-led-timing">Mức 0 · đèn tắt</span></div><details><summary>Thời gian sáng/tắt của 7 mức</summary><div class="board-table-wrap"><table class="board-table"><thead><tr><th scope="col">Mức</th><th scope="col">Sáng</th><th scope="col">Tắt</th><th scope="col">Chu kỳ</th></tr></thead><tbody><tr><td>-3</td><td>125 ms</td><td>375 ms</td><td>500 ms</td></tr><tr><td>-2</td><td>250 ms</td><td>750 ms</td><td>1000 ms</td></tr><tr><td>-1</td><td>500 ms</td><td>1500 ms</td><td>2000 ms</td></tr><tr><td>0</td><td>—</td><td>Liên tục</td><td>—</td></tr><tr><td>1</td><td>1500 ms</td><td>500 ms</td><td>2000 ms</td></tr><tr><td>2</td><td>750 ms</td><td>250 ms</td><td>1000 ms</td></tr><tr><td>3</td><td>375 ms</td><td>125 ms</td><td>500 ms</td></tr></tbody></table></div><p>LED trên web hiển thị mức đang chọn theo thời gian thực của trình duyệt. Mức 0 tắt liên tục. PC6 xuất 3,3 V khi LED sáng và 0 V khi LED tắt. C13 nối nút KEY trên board.</p></details></section>
 <p class="help">Mô hình chức năng STM32G431 TIM1 trong trình duyệt. Hai nút đi từng mức từ −3 đến +3 qua 0. Các mức 1/2/3 dùng 15/30/50 Hz. PWM giảm về 0 trước khi đảo chiều.</p>
 <p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
 <p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
@@ -213,9 +221,77 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
 </section>
 <p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a></p>
+<section class="board-map" id="stm32-pinmap" aria-labelledby="stm32-pinmap-title">
+<h2 id="stm32-pinmap-title">Map chân WeAct STM32G431CBU6 · QFN48</h2>
+<p>Tên A8/B13 in trên board tương ứng PA8/PB13 trong firmware. P1/P2 là tên giắc trong sơ đồ WeAct V1.0. “Chân chip” là số pad của vỏ QFN48. Nhìn mặt có chip và nút bấm, đặt USB-C bên trái, cổng SWD bên phải để đối chiếu hình.</p>
+<figure><img src="assets/weact-g431-board.png" width="1350" height="600" alt="Board WeAct STM32G431CBU6, USB-C bên trái, giắc P2 phía trên, P1 phía dưới và SWD bên phải"><figcaption>Ảnh board QFN48 từ WeAct Studio. Hàng sát chip là hàng trong, hàng sát mép board là hàng ngoài.</figcaption></figure>
+<h3>Đầu vào và đầu ra của bộ điều khiển motor</h3>
+<div class="board-table-wrap" tabindex="0" role="region" aria-label="Bảng nối dây bộ điều khiển, cuộn ngang trên màn hình nhỏ"><table class="board-table io-table" id="motor-io-table"><thead><tr><th scope="col">Tín hiệu</th><th scope="col">GPIO · tên trên board</th><th scope="col">Giắc · QFN48</th><th scope="col">Hướng · cấu hình</th><th scope="col">Nối tới</th></tr></thead>
+<tbody><tr><td>UH · PWM pha U trên</td><td>PA8 · A8</td><td>P1.10 · chân chip 30</td><td>Ra · TIM1_CH1 · AF6</td><td>PWM H bo driver U</td></tr>
+<tr><td>UL · PWM pha U dưới</td><td>PB13 · B13</td><td>P1.6 · chân chip 26</td><td>Ra · TIM1_CH1N · AF6</td><td>PWM L bo driver U</td></tr>
+<tr><td>VH · PWM pha V trên</td><td>PA9 · A9</td><td>P1.11 · chân chip 31</td><td>Ra · TIM1_CH2 · AF6</td><td>PWM H bo driver V</td></tr>
+<tr><td>VL · PWM pha V dưới</td><td>PB14 · B14</td><td>P1.7 · chân chip 27</td><td>Ra · TIM1_CH2N · AF6</td><td>PWM L bo driver V</td></tr>
+<tr><td>WH · PWM pha W trên</td><td>PA10 · A10</td><td>P1.12 · chân chip 32</td><td>Ra · TIM1_CH3 · AF6</td><td>PWM H bo driver W</td></tr>
+<tr><td>WL · PWM pha W dưới</td><td>PB15 · B15</td><td>P1.8 · chân chip 28</td><td>Ra · TIM1_CH3N · AF4</td><td>PWM L bo driver W</td></tr>
+<tr><td>Tăng mức</td><td>PB0 · B0</td><td>P2.9 · chân chip 17</td><td>Vào · GPIO pull-up</td><td>Một chân nút Tăng. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
+<tr><td>Giảm mức</td><td>PB1 · B1</td><td>P2.10 · chân chip 18</td><td>Vào · GPIO pull-up</td><td>Một chân nút Giảm. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
+<tr><td>LED báo 7 mức</td><td>PC6 · C6</td><td>P1.9 · chân chip 29</td><td>Ra · GPIO push-pull</td><td>LED xanh có sẵn trên board, sáng ở mức cao. Xem bảng thời gian LED C6 phía trên.</td></tr>
+<tr><td>COM logic</td><td>GND</td><td>P1.3/P1.4 hoặc P2.3/P2.4</td><td>Mốc 0 V</td><td>COM đầu PWM của cả ba bo driver và GND của hai nút.</td></tr></tbody></table></div>
+<p class="connection-note">Sáu ngõ PWM dùng logic 0–3,3 V, tác động mức cao, đóng cắt 10 kHz và dead time 4 µs giữa H/L cùng pha. Chữ N trong CHxN chỉ kênh bù của timer. Mức 0 tắt cả sáu ngõ sau khi giảm tần số về 0.</p>
+<p>Hai nút Tăng/Giảm là nút nhấn thường hở lắp ngoài. Khi nhả, pull-up giữ PB0/PB1 ở 3,3 V. Khi nhấn, nút nối chân vào xuống GND. Thiết kế firmware dùng chống dội và mỗi lần nhấn đổi một mức trong −3…0…+3.</p>
+<p>UH/UL, VH/VL, WH/WL đi vào đầu PWM H/L của bo driver. Trên mỗi kênh, PWM đi qua điện trở đầu vào đến anode (chân 2) HCPL-3120, COM logic nối cathode (chân 3). Ngõ VO (chân 6/7) đi qua điện trở gate đến G của IGBT. VEE (chân 5) và COM nguồn cách ly của kênh nối emitter E tương ứng. Ba đầu công suất U/V/W của module nối ba pha motor.</p>
+<p class="connection-note">GND của STM32 là COM phía đầu vào PWM. Phía gate dùng mốc emitter riêng cho từng kênh cách ly. Bus DC 300 V thuộc tầng công suất. Nguồn A2415S trong mô hình dùng đầu vào 24 V riêng.</p>
+<h3>Nguồn, nút trên board và nạp/debug</h3>
+<div class="board-table-wrap"><table class="board-table" id="board-service-table"><thead><tr><th scope="col">Tên trên board</th><th scope="col">GPIO / giắc</th><th scope="col">Vai trò và cách nối</th></tr></thead>
+<tbody>
+<tr><td>USB-C</td><td>PA11 D− · PA12 D+</td><td>Cấp 5 V USB và nạp bằng ROM DFU. PA11/PA12 dành cho dữ liệu USB khi dùng USB.</td></tr>
+<tr><td>VCC</td><td>P1.1, P1.2</td><td>Đầu vào nguồn ổn áp 3,3 V của board, sơ đồ hãng ghi 3,3–20 V. Với ứng dụng này ưu tiên USB 5 V hoặc nguồn ngoài 5 V. VCC nối VBUS qua diode D4, cầu SB10 có thể nối tắt diode.</td></tr>
+<tr><td>3V3</td><td>P2.1, P2.2 và SWD P3.1</td><td>Đường nguồn logic 3,3 V sau ổn áp. Dùng làm điện áp tham chiếu VTref cho ST-Link.</td></tr>
+<tr><td>GND</td><td>P1.3/4, P2.3/4, SWD P3.4</td><td>Mốc chung nguồn và tín hiệu logic.</td></tr>
+<tr><td>V+ · VREF+</td><td>P2.8 · chân chip 20</td><td>Điện áp tham chiếu ADC, được nối tới nguồn analog 3,3 V qua R6 0 Ω trong cấu hình gốc.</td></tr>
+<tr><td>VB</td><td>P2.23 · mạng VBAT</td><td>Nguồn dự phòng RTC, nối vào VBAT qua diode D3. Mạch gốc cũng cấp VBAT từ 3,3 V qua D3.</td></tr>
+<tr><td>LED · C6</td><td>PC6 · P1.9 · chân chip 29</td><td>Ngõ ra LED báo 7 mức trên bản QFN48. PC6 mức cao bật LED, mức thấp tắt LED. Nghịch sáng ngắn/tắt dài, thuận sáng dài/tắt ngắn, mức 0 tắt.</td></tr>
+<tr><td>KEY · C13</td><td>PC13 · P2.24 · chân chip 2</td><td>Nút trên board, nhấn lên 3,3 V, dùng pull-down. Dành cho thao tác phụ trong thiết kế motor.</td></tr>
+<tr><td>BOOT0 · B8</td><td>PB8 · P1.23 · chân chip 46</td><td>Nút chọn boot. Giữ BOOT0, bấm/thả RESET rồi thả BOOT0 để vào ROM DFU.</td></tr>
+<tr><td>NRST</td><td>PG10/NRST · P2.19 · chân chip 7</td><td>Nút RESET trên board kéo NRST xuống GND để khởi động lại MCU.</td></tr>
+<tr><td>DIO</td><td>PA13 · SWD P3.2 · chân chip 36</td><td>Nối SWDIO của ST-Link.</td></tr>
+<tr><td>CLK</td><td>PA14 · SWD P3.3 · chân chip 37</td><td>Nối SWCLK của ST-Link.</td></tr>
+</tbody></table></div>
+<p>Thứ tự P3 theo số chân trên sơ đồ hãng là 1 = 3V3, 2 = DIO, 3 = CLK, 4 = GND. Theo ảnh với USB-C bên trái, bốn nhãn SWD từ trên xuống là GND, CLK, DIO, 3V3.</p>
+<h3>Toàn bộ hai giắc mở rộng</h3>
+<p>Các bảng dưới đi từ đầu gần USB-C sang đầu gần cổng SWD. Nền xanh đánh dấu chân được phân công cho motor, hai nút và COM logic. GPIO còn lại để trống trong thiết kế này, chức năng sẵn trên board được ghi kèm.</p>
+<div class="board-headers"><div class="board-table-wrap"><table class="board-table"><caption>P1 · giắc phía dưới</caption><thead><tr><th scope="col">Chân giắc</th><th scope="col">Hàng trong</th><th scope="col">Hàng ngoài</th></tr></thead>
+<tbody><tr><td>1 / 2</td><td><code>VCC</code> · VCC<small>Nguồn / tham chiếu</small></td><td><code>VCC</code> · VCC<small>Nguồn / tham chiếu</small></td></tr>
+<tr><td>3 / 4</td><td class="used-pin"><code>GND</code> · GND<small>COM logic</small></td><td class="used-pin"><code>GND</code> · GND<small>COM logic</small></td></tr>
+<tr><td>5 / 6</td><td><code>B12</code> · PB12<small>GPIO tự do</small></td><td class="used-pin"><code>B13</code> · PB13<small>UL</small></td></tr>
+<tr><td>7 / 8</td><td class="used-pin"><code>B14</code> · PB14<small>VL</small></td><td class="used-pin"><code>B15</code> · PB15<small>WL</small></td></tr>
+<tr><td>9 / 10</td><td><code>C6</code> · PC6<small>LED 7 mức · ngõ ra</small></td><td class="used-pin"><code>A8</code> · PA8<small>UH</small></td></tr>
+<tr><td>11 / 12</td><td class="used-pin"><code>A9</code> · PA9<small>VH</small></td><td class="used-pin"><code>A10</code> · PA10<small>WH</small></td></tr>
+<tr><td>13 / 14</td><td><code>A11</code> · PA11<small>USB D−</small></td><td><code>A12</code> · PA12<small>USB D+</small></td></tr>
+<tr><td>15 / 16</td><td><code>A15</code> · PA15<small>GPIO tự do</small></td><td><code>C10</code> · PC10<small>GPIO tự do</small></td></tr>
+<tr><td>17 / 18</td><td><code>C11</code> · PC11<small>GPIO tự do</small></td><td><code>B3</code> · PB3<small>GPIO tự do</small></td></tr>
+<tr><td>19 / 20</td><td><code>B4</code> · PB4<small>GPIO tự do</small></td><td><code>B5</code> · PB5<small>GPIO tự do</small></td></tr>
+<tr><td>21 / 22</td><td><code>B6</code> · PB6<small>GPIO tự do</small></td><td><code>B7</code> · PB7<small>GPIO tự do</small></td></tr>
+<tr><td>23 / 24</td><td><code>B8</code> · PB8<small>BOOT0</small></td><td><code>B9</code> · PB9<small>GPIO tự do</small></td></tr></tbody></table></div><div class="board-table-wrap"><table class="board-table"><caption>P2 · giắc phía trên</caption><thead><tr><th scope="col">Chân giắc</th><th scope="col">Hàng trong</th><th scope="col">Hàng ngoài</th></tr></thead>
+<tbody><tr><td>1 / 2</td><td><code>3V3</code> · 3V3<small>Nguồn / tham chiếu</small></td><td><code>3V3</code> · 3V3<small>Nguồn / tham chiếu</small></td></tr>
+<tr><td>3 / 4</td><td class="used-pin"><code>GND</code> · GND<small>COM logic</small></td><td class="used-pin"><code>GND</code> · GND<small>COM logic</small></td></tr>
+<tr><td>5 / 6</td><td><code>B10</code> · PB10<small>GPIO tự do</small></td><td><code>B11</code> · PB11<small>GPIO tự do</small></td></tr>
+<tr><td>7 / 8</td><td><code>B2</code> · PB2<small>VBUS / SB4</small></td><td><code>V+</code> · VREF+<small>Nguồn / tham chiếu</small></td></tr>
+<tr><td>9 / 10</td><td class="used-pin"><code>B0</code> · PB0<small>Tăng</small></td><td class="used-pin"><code>B1</code> · PB1<small>Giảm</small></td></tr>
+<tr><td>11 / 12</td><td><code>A7</code> · PA7<small>GPIO tự do</small></td><td><code>C4</code> · PC4<small>GPIO tự do</small></td></tr>
+<tr><td>13 / 14</td><td><code>A5</code> · PA5<small>GPIO tự do</small></td><td><code>A6</code> · PA6<small>GPIO tự do</small></td></tr>
+<tr><td>15 / 16</td><td><code>A3</code> · PA3<small>GPIO tự do</small></td><td><code>A4</code> · PA4<small>GPIO tự do</small></td></tr>
+<tr><td>17 / 18</td><td><code>A1</code> · PA1<small>GPIO tự do</small></td><td><code>A2</code> · PA2<small>GPIO tự do</small></td></tr>
+<tr><td>19 / 20</td><td><code>NRST</code> · NRST<small>RESET</small></td><td><code>A0</code> · PA0<small>GPIO tự do</small></td></tr>
+<tr><td>21 / 22</td><td><code>C14</code> · PC14<small>LSE / SB1</small></td><td><code>C15</code> · PC15<small>LSE / SB2</small></td></tr>
+<tr><td>23 / 24</td><td><code>VB</code> · VB<small>Nguồn / tham chiếu</small></td><td><code>C13</code> · PC13<small>KEY</small></td></tr></tbody></table></div></div>
+<p>PC14/PC15 dùng thạch anh LSE 32,768 kHz, đường ra header phụ thuộc SB1/SB2. PA9/PA10 được phân công PWM, cần giữ đường USB-C UCPD qua SB3/SB5 ở trạng thái mặc định hở để dùng hai chân này độc lập. Thạch anh HSE 8 MHz dùng PF0/PF1 trên board.</p>
+<p>Pin motor và hai nút ngoài là phân công cho thiết kế mô phỏng hiện tại. Board thật đang chạy firmware LED blink đã nạp. Thông tin GPIO, chân chip và connector được đối chiếu với sơ đồ QFN48 V1.0 và datasheet STM32G431.</p>
+<p><a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Hardware/QFN48/WeAct-STM32G431CxUxCoreBoard_V10_SchDoc.pdf">Sơ đồ WeAct QFN48 V1.0</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Doc/STM32G431xB_DS12589.pdf">Datasheet ST DS12589, bảng 12–13</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Images/0.png">Ảnh board từ WeAct Studio</a></p>
+</section>
 <details class="component-guide" id="component-guide" open>
 <summary>STM32 và linh kiện công suất</summary>
-<p>Mô hình PWM dùng TIM1 10 kHz, dead time 4 µs, mức logic 3,3 V. Pin dự kiến UH/UL = PA8/PB13, VH/VL = PA9/PB14, WH/WL = PA10/PB15. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND, dùng pull-up và chống dội. Nút BOOT0 dùng để nạp firmware.</p>
+<p>Tra GPIO, chân giắc, alternate function và dây nối trong <a href="#stm32-pinmap">bảng map chân WeAct STM32G431CBU6</a>.</p>
 <p>Board thật hiện đang chạy firmware LED blink đã nạp. Trang web mô phỏng bộ điều khiển và mạch công suất. Kết nối motor thật cần firmware điều khiển TIM1 cùng tầng driver phù hợp.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">

@@ -83,6 +83,13 @@ function createSTM32() {
     advance
   };
 }
+function levelLedTiming(level2) {
+  if (!Number.isInteger(level2) || level2 < -3 || level2 > 3) throw new Error("Invalid speed level");
+  if (level2 === 0) return { onMs: 0, offMs: 0 };
+  const periodMs = [0, 2e3, 1e3, 500][Math.abs(level2)];
+  const onMs = periodMs * (level2 > 0 ? 0.75 : 0.25);
+  return { onMs, offMs: periodMs - onMs };
+}
 
 // source/frequency-plot.mjs
 function drawFrequencyPlot(canvas2, history, elapsed, maxHz) {
@@ -448,6 +455,7 @@ var decrease = byId("decrease");
 var increase = byId("increase");
 var poles = byId("poles");
 var level = 0;
+var ledEpoch = performance.now();
 var frequencyChart = byId("frequency-chart");
 var inertia = byId("inertia");
 var rotorFace = byId("rotor");
@@ -575,6 +583,8 @@ function updateControls() {
   byId("setpoint").textContent = description;
   byId("target-rpm").textContent = synchronousRpm(commandHz());
   byId("level-frequency").textContent = commandHz() + " Hz";
+  const ledTiming = levelLedTiming(level);
+  byId("level-led-timing").textContent = level === 0 ? "M\u1EE9c 0 \xB7 \u0111\xE8n t\u1EAFt" : "S\xE1ng " + ledTiming.onMs + " ms \xB7 t\u1EAFt " + ledTiming.offMs + " ms";
   decrease.disabled = !controller || !motor || level === -3;
   increase.disabled = !controller || !motor || level === 3;
   document.querySelectorAll("[data-level]").forEach((item) => {
@@ -588,6 +598,7 @@ function updateControls() {
 }
 function changeLevel(delta) {
   level = Math.max(-3, Math.min(3, level + delta));
+  ledEpoch = performance.now();
   updateControls();
   if (level !== 0) startTiming();
 }
@@ -634,6 +645,12 @@ function renderRotor(now) {
   rotorFace.style.transform = "rotate(" + rotorDisplayAngle.toFixed(3) + "deg)";
 }
 function render(now) {
+  const { onMs, offMs } = levelLedTiming(level);
+  const ledOn = level !== 0 && (now - ledEpoch) % (onMs + offMs) < onMs;
+  const led = byId("level-led");
+  led.dataset.on = String(ledOn);
+  led.setAttribute("aria-label", "LED C6 " + (ledOn ? "\u0111ang s\xE1ng" : "\u0111ang t\u1EAFt"));
+  byId("level-led-state").textContent = level === 0 ? "T\u1EAFt \xB7 m\u1EE9c 0" : (ledOn ? "S\xE1ng" : "T\u1EAFt") + " \xB7 m\u1EE9c " + (level > 0 ? "+" : "") + level;
   renderRotor(now);
   if (now - lastDisplayFrame >= 100) {
     refreshReadouts();
