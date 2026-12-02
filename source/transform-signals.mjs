@@ -1,4 +1,4 @@
-import {pwmPeriod} from './uno-runtime.mjs';
+import {pwmPeriod} from './stm32-runtime.mjs';
 
 export function carrierFrame(time, origin) {
   return Math.floor((time - origin) / pwmPeriod + 1e-9);

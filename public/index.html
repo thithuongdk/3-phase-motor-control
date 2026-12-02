@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arduino Uno · Nghịch lưu IGBT ba pha</title>
+<title>WeAct STM32G431 · Nghịch lưu IGBT ba pha</title>
 <style>
 :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1020;color:#f0f4fe}
 *{box-sizing:border-box}body{margin:0;min-height:100vh}main{padding:18px 24px 14px;display:grid;gap:12px}
@@ -14,29 +14,14 @@ p{margin:0;color:#b6c3d8}.top{display:flex;justify-content:space-between;gap:16p
 .control{display:grid;gap:4px;color:#d3def2;font-size:13px}.control strong{color:#f0f4fe}button{font:inherit;border:1px solid #5e7090;border-radius:6px;padding:7px 10px;background:#26334a;color:#f0f4fe}
 button{cursor:pointer}button:disabled{opacity:.6}#run{background:#7dd3fc;color:#082039;border-color:#7dd3fc;font-weight:700}#run[aria-pressed=true]{background:#f9c89f;border-color:#f9c89f}
 input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
-.speed-control{width:min(300px,100%);--limit-position:calc(75% - 4.5px);--speed-track:linear-gradient(to right,#7dd3fc 0 50%,#f9c89f 50% var(--limit-position),#f87171 var(--limit-position) 100%)}
-#speed{appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;--thumb-color:#f0f4fe}
-#speed::-webkit-slider-runnable-track{height:8px;border-radius:5px;background:var(--speed-track)}
-#speed::-moz-range-track{height:8px;border-radius:5px;background:var(--speed-track)}
-#speed::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-5px;border:2px solid #141c2f;border-radius:50%;background:var(--thumb-color)}
-#speed::-moz-range-thumb{width:14px;height:14px;border:2px solid #141c2f;border-radius:50%;background:var(--thumb-color)}
-#speed:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px;border-radius:4px}
-#speed[aria-invalid=true]{--thumb-color:#f87171}
-.speed-control:has(#speed[aria-invalid=true]) #setpoint{color:#fca5a5}
-.speed-scale{position:relative;display:flex;justify-content:space-between;font-size:11px;line-height:1.2;color:#b6c3d8;font-variant-numeric:tabular-nums}
-.speed-scale .speed-base,.speed-scale .speed-limit{position:absolute;transform:translateX(-50%)}
-.speed-base{left:50%;color:#f9c89f}.speed-limit{left:var(--limit-position);color:#fca5a5;font-weight:700}
-.speed-limit-note{font-size:11px;color:#fca5a5}
-#overspeed{padding:9px 12px;border:1px solid #b95865;border-radius:8px;background:#331f29;color:#fecaca;font-size:14px}
+.level-control{display:grid;gap:8px;min-width:min(420px,100%)}
+.level-buttons{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.level-buttons button{min-height:46px;min-width:0;font-size:16px;font-weight:650}
+.level-buttons output{min-width:100px;text-align:center;font-size:18px;font-weight:700;color:#86efac}
+.level-scale{display:flex;justify-content:space-between;gap:4px}.level-scale span{padding:5px 9px;border-radius:5px;color:#aebed3;background:#0b1325}.level-scale [aria-current=true]{background:#86efac;color:#10251a;font-weight:700}
+.control select{font:inherit;padding:8px;border:1px solid #5e7090;border-radius:6px;background:#17253a;color:#f0f4fe}
+.stator{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}.stator span{border:1px solid currentColor;border-radius:8px;padding:5px;font-size:12px}.stator .u{color:#67e8f9}.stator .v{color:#fbbf24}.stator .w{color:#c4b5fd}
+.direction-track{position:relative;height:30px;border:1px solid #71839c;border-radius:16px;background:#26334a}.direction-track::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#7dd3fc}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.direction-switch{display:grid;grid-template-columns:1fr 56px 1fr;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.direction-option{min-width:44px;text-align:center;color:#b6c3d8;line-height:1.25}
-.direction-option small{display:block;font-size:11px;white-space:nowrap}
-.direction-track{position:relative;height:30px;border:1px solid #71839c;border-radius:16px;background:#26334a}
-.direction-track::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#7dd3fc}
-#direction:not(:checked)~.direction-forward,#direction:checked~.direction-reverse{color:#f0f4fe;font-weight:700}
-#direction:checked~.direction-track::before{transform:translateX(26px);background:#f9c89f}
-#direction:focus-visible~.direction-track{outline:2px solid #7dd3fc;outline-offset:3px}
 .values{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#b6c3d8;margin-left:auto}.values strong{display:block;color:#f0f4fe}
 .workspace{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px;align-items:start}
 .workspace-main{min-width:0}
@@ -119,29 +104,18 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 </style>
 </head>
 <body><main>
-<header class="top"><div><h1>Nghịch lưu IGBT ba pha</h1><p>Arduino Uno điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p></div><nav class="page-jump" aria-label="Hướng dẫn"><a href="#speed-guide">Tốc độ động cơ</a><a href="#scope-guide">Cách đọc hiện sóng</a><a href="#arduino-frequency">Tần số Arduino</a><a href="#component-guide">Linh kiện</a></nav></header>
-<section class="controls" aria-label="Điều khiển Arduino">
-<label class="control speed-control" for="speed"><strong>Tốc độ đặt · <span id="setpoint">1.050 RPM</span></strong>
-<input id="speed" type="range" min="0" max="3000" value="1050" step="30" data-limit="2250" aria-label="Tốc độ đặt" aria-describedby="speed-limit-note">
-<span class="speed-scale" aria-hidden="true"><span>0</span><span class="speed-base">1.500</span><span class="speed-limit">2.250</span><span>3.000</span></span>
-<span class="speed-limit-note" id="speed-limit-note">Vùng lỗi trên 2.250 RPM</span></label>
-<div class="control">
-<strong>Chiều quay</strong>
-<label class="direction-switch">
-<input class="visually-hidden" id="direction" type="checkbox" role="switch" aria-label="Đảo chiều quay" aria-describedby="direction-description">
-<span class="direction-option direction-forward" aria-hidden="true">Thuận<small>U–V–W</small></span>
-<span class="direction-track" aria-hidden="true"></span>
-<span class="direction-option direction-reverse" aria-hidden="true">Nghịch<small>U–W–V</small></span>
-</label>
-<span class="visually-hidden" id="direction-description">Vị trí tắt chọn chiều thuận U–V–W. Vị trí bật chọn chiều nghịch U–W–V.</span>
+<header class="top"><div><h1>Nghịch lưu IGBT ba pha</h1><p>WEACT-G431 · STM32G431CBU6 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p></div><nav class="page-jump" aria-label="Hướng dẫn"><a href="#speed-guide">Tốc độ động cơ</a><a href="#scope-guide">Cách đọc hiện sóng</a><a href="#stm32-frequency">Tần số STM32</a><a href="#component-guide">Linh kiện</a></nav></header>
+<section class="controls" aria-label="Điều khiển STM32G431">
+<div class="level-control"><strong>Mức tốc độ · <span id="level-frequency">0 Hz</span></strong>
+<div class="level-buttons"><button id="decrease" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="increase" type="button" disabled>+ Tăng</button></div>
+<div class="level-scale" aria-label="Bảy mức tốc độ"><span data-level="-3">−3</span><span data-level="-2">−2</span><span data-level="-1">−1</span><span data-level="0" aria-current="true">0</span><span data-level="1">+1</span><span data-level="2">+2</span><span data-level="3">+3</span></div>
 </div>
-<button id="run" disabled aria-pressed="false">Chạy</button>
 <button id="reset" disabled>Đặt lại</button>
 <button id="expand" type="button">Phóng to sơ đồ</button>
 <div class="values" aria-live="polite"><span>Tần số điện của khung PWM<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
 </section>
-<p id="overspeed" role="status" hidden><strong>Lỗi tốc độ đặt quá cao.</strong> PWM bị khóa. Kéo về 2.250 RPM trở xuống rồi bấm <strong>Chạy</strong>.</p>
-<p id="loading" role="status">Đang nạp CircuitJS và firmware…</p>
+<p class="help">Mô hình chức năng STM32G431 TIM1 trong trình duyệt. Hai nút đi từng mức từ −3 đến +3 qua 0. Các mức 1/2/3 dùng 15/30/50 Hz. PWM giảm về 0 trước khi đảo chiều.</p>
+<p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
 <p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
 <div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Chế độ xem mô phỏng">
 <button type="button" role="tab" id="schematic-tab" aria-selected="true" aria-controls="circuit-panel">Sơ đồ mạch</button>
@@ -151,14 +125,14 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div class="workspace-main">
 <section id="circuit-panel" role="tabpanel" aria-labelledby="schematic-tab" tabindex="0">
 <div class="schematic" id="schematic">
-<iframe id="circuit" title="Sơ đồ ngang Arduino, ba bo driver, ba module IGBT và động cơ"></iframe>
+<iframe id="circuit" title="Sơ đồ ngang STM32, ba bo driver, ba module IGBT và động cơ"></iframe>
 <details class="scope-guide" id="scope-guide" open>
 <summary>Cách đọc hiện sóng</summary>
 <button type="button" class="exit-schematic" id="exit-schematic">Thoát toàn màn hình</button>
 <dl class="scope-grid">
 <div><dt>I<sub>U</sub>, I<sub>V</sub>, I<sub>W</sub></dt><dd>Dòng ba dây vào động cơ. Dùng để so sánh thứ tự và biên độ các pha.</dd></div>
 <div><dt>V<sub>UV</sub> và V<sub>CE,UL</sub></dt><dd>Điện áp giữa hai pha U–V và điện áp C–E của IGBT dưới pha U.</dd></div>
-<div><dt>PWM<sub>UH</sub> và PWM<sub>UL</sub></dt><dd>Xung lệnh SVPWM 0–5 V ở 10 kHz cho nhánh trên và dưới pha U. Khoảng cả hai cùng thấp khi chuyển mạch là dead time.</dd></div>
+<div><dt>PWM<sub>UH</sub> và PWM<sub>UL</sub></dt><dd>Xung lệnh SVPWM 0–3,3 V ở 10 kHz cho nhánh trên và dưới pha U. Khoảng cả hai cùng thấp khi chuyển mạch là dead time.</dd></div>
 <div><dt>V<sub>GE,UH</sub> và V<sub>GE,UL</sub></dt><dd>Điện áp gate so với emitter riêng của từng IGBT. Khi tín hiệu ổn định, mức mở gần +15 V và mức tắt gần 0 V.</dd></div>
 <div><dt>I<sub>DC−,UL</sub></dt><dd>Dòng từ module pha U về bus DC−. Phép đo gồm cả dòng qua diode hồi tiếp và dòng điện dung khi chuyển mạch.</dd></div>
 </dl>
@@ -185,7 +159,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div class="transform-flow">
 <figure class="transform-card">
 <figcaption><h3>UVW</h3><p>Ba tín hiệu PWM điều khiển khóa trên</p></figcaption>
-<canvas id="uvw-figure" role="img" aria-label="Ba xung PWM thực tế trên các ngõ trên U, V, W của Arduino"></canvas>
+<canvas id="uvw-figure" role="img" aria-label="Ba xung PWM thực tế trên các ngõ trên U, V, W của STM32"></canvas>
 <div class="transform-readouts" aria-label="Duty cycle của chu kỳ PWM cuối"><span>U <strong id="duty-u">0%</strong></span><span>V <strong id="duty-v">0%</strong></span><span>W <strong id="duty-w">0%</strong></span></div>
 </figure>
 <figure class="transform-card">
@@ -199,47 +173,50 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div class="transform-readouts"><span>V<sub>d</sub> <strong id="vector-d">0 V</strong></span><span>V<sub>q</sub> <strong id="vector-q">0 V</strong></span><span>θ<sub>e</sub> <strong id="vector-angle">0°</strong></span></div>
 </figure>
 </div>
-<p class="transform-explain">Ba dải UVW hiển thị tín hiệu PWM 0–5 V từ Arduino gửi đến bộ kích các khóa trên UH, VH và WH. Đồ thị hiển thị tối đa ba chu kỳ PWM đã hoàn tất, mỗi chu kỳ 100 µs. Duty cycle, góc θ và các giá trị điện áp cùng lấy từ chu kỳ cuối trên đồ thị.</p>
-<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke đưa điện áp trên ba cuộn dây tam giác (U–V, V–W, W–U) lên hai trục α và β đứng yên. Khi tắt lọc, mũi tên hiển thị vector điện áp trung bình theo từng chu kỳ PWM. Khi bật lọc, chương trình lọc vector trong hệ dq rồi đổi ngược về αβ để vẽ. Trục d quay theo góc điện tham chiếu SVPWM từ Arduino. Trục q đi trước trục d 90°.</p>
+<p class="transform-explain">Ba dải UVW hiển thị tín hiệu PWM 0–3,3 V từ mô hình STM32 gửi đến bộ kích các khóa trên UH, VH và WH. Đồ thị hiển thị tối đa ba chu kỳ PWM đã hoàn tất, mỗi chu kỳ 100 µs. Duty cycle, góc θ và các giá trị điện áp cùng lấy từ chu kỳ cuối trên đồ thị.</p>
+<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke đưa điện áp trên ba cuộn dây tam giác (U–V, V–W, W–U) lên hai trục α và β đứng yên. Khi tắt lọc, mũi tên hiển thị vector điện áp trung bình theo từng chu kỳ PWM. Khi bật lọc, chương trình lọc vector trong hệ dq rồi đổi ngược về αβ để vẽ. Trục d quay theo góc điện tham chiếu SVPWM từ mô hình STM32. Trục q đi trước trục d 90°.</p>
 </section>
 </div>
 <aside class="motor-sidebar" aria-label="Tốc độ và chiều quay động cơ">
 <section class="motor-card" aria-labelledby="motor-title">
-<h2 id="motor-title">Rotor động cơ</h2>
-<div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
+<h2 id="motor-title">Motor · 12 cuộn stator</h2>
+<div class="stator" aria-label="12 cuộn stator trong 4 nhóm ba pha"><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div><div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
 <div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
-<p class="rotor-note">Hình quay minh họa tốc độ và chiều theo RPM từ CircuitJS. Sơ đồ mạch hiển thị góc cơ mô phỏng.</p>
+<p class="rotor-note">4 nhóm U/V/W dùng chung ba đầu pha. Các cuộn hiển thị theo nhóm. Hình quay minh họa tốc độ và chiều theo RPM từ CircuitJS. Sơ đồ mạch hiển thị góc cơ mô phỏng.</p>
 <label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
 </section>
 <details class="speed-guide" id="speed-guide" open>
 <summary>Tốc độ đặt và RPM rotor</summary>
 <dl class="speed-values">
-<div><dt>Tốc độ đồng bộ đặt</dt><dd id="target-rpm">1.050 RPM</dd></div>
+<div><dt>Tốc độ đồng bộ đặt</dt><dd id="target-rpm">0 RPM</dd></div>
 <div><dt>Đồng bộ theo Hz đang phát</dt><dd id="sync-rpm">0 RPM</dd></div>
 </dl>
-<p>Thanh tốc độ đặt theo tốc độ đồng bộ của động cơ <strong>4 cực</strong>, với <strong>n<sub>s</sub> = 30 × f</strong> RPM. Ví dụ, đặt <strong>1.050 RPM</strong> tương ứng <strong>35 Hz</strong>.</p>
-<p>Vùng vàng trên 1.500 đến 2.250 RPM là vùng yếu từ. Biên độ điện áp tham chiếu của SVPWM giữ ở mức cơ sở 50 Hz, nên mômen khả dụng giảm. Trên 2.250 RPM (75 Hz), bảo vệ của mô phỏng ngắt PWM. Dưới 150 RPM (5 Hz), PWM tắt.</p>
-<p>Arduino tăng Hz phát dần về giá trị đặt. Kéo thanh quán tính trong lúc chạy để chỉnh tốc độ đáp ứng cơ của rotor. Khi kéo tải ổn định, rotor quay chậm hơn từ trường do độ trượt.</p>
+<label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
+<p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
+<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × f / số cực (RPM). Với 4 cực, ba mức 15/30/50 Hz tương ứng 450/900/1.500 RPM, cho cả chiều thuận và nghịch.</p>
+<p>Mức 0 giảm tần số về 0 rồi tắt cả sáu PWM. Rotor tiếp tục giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn, với tham số điện hiện có.</p>
 </details>
 </aside>
 </div>
-<section class="frequency-panel" id="arduino-frequency" aria-labelledby="frequency-title">
-<h2 id="frequency-title">Tần số đầu ra Arduino</h2>
-<div class="frequency-legend"><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tương ứng tốc độ đặt <strong id="frequency-command">35 Hz</strong></span></div>
+<section class="frequency-panel" id="stm32-frequency" aria-labelledby="frequency-title">
+<h2 id="frequency-title">Tần số đầu ra STM32</h2>
+<div class="frequency-legend"><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tương ứng tốc độ đặt <strong id="frequency-command">0 Hz</strong></span></div>
 <span class="chart-unit">Tần số điện (Hz)</span>
-<canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện Arduino đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
+<canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện STM32 đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
 <span class="chart-unit time">Thời gian mô phỏng (ms)</span>
-<p>Đường liền lấy tần số điện của chu kỳ PWM đang phát từ firmware Arduino. Khi PWM tắt, đường này về 0 Hz. Nhịp đóng cắt SVPWM 10 kHz hiển thị trong ô hiện sóng PWM.</p>
+<p>Đường liền lấy tần số điện của chu kỳ PWM đang phát từ mô hình TIM1. Khi PWM tắt, đường này về 0 Hz. Nhịp đóng cắt SVPWM 10 kHz hiển thị trong ô hiện sóng PWM.</p>
 <h3>Độ trễ khi khởi động</h3>
 <dl class="startup-times">
 <div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
 <div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
 </dl>
-<p>Đo từ lúc bấm <strong>Chạy</strong>. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
+<p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
 </section>
-<p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="arduino-inverter.circuitjs" download>Tệp mạch</a> · <a href="ArduinoInverter/ArduinoInverter.ino" download>Firmware Arduino</a></p>
+<p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a></p>
 <details class="component-guide" id="component-guide" open>
-<summary>Một số linh kiện</summary>
+<summary>STM32 và linh kiện công suất</summary>
+<p>Mô hình PWM dùng TIM1 10 kHz, dead time 4 µs, mức logic 3,3 V. Pin dự kiến UH/UL = PA8/PB13, VH/VL = PA9/PB14, WH/WL = PA10/PB15. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND, dùng pull-up và chống dội. Nút BOOT0 dùng để nạp firmware.</p>
+<p>Board thật hiện đang chạy firmware LED blink đã nạp. Trang web mô phỏng bộ điều khiển và mạch công suất. Kết nối motor thật cần firmware điều khiển TIM1 cùng tầng driver phù hợp.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>

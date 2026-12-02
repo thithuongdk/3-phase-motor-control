@@ -1,4 +1,4 @@
-import {pwmPeriod} from './uno-runtime.mjs';
+import {pwmPeriod} from './stm32-runtime.mjs';
 import {createVoltageMeasurement} from './transform-signals.mjs';
 
 const fullTurn = 2 * Math.PI;

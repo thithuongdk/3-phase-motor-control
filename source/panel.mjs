@@ -1,34 +1,34 @@
-import {createUno,clockHz,names} from './uno-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelHz} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 
 const byId=id=>document.getElementById(id);
 const canvas=byId('circuit');
 const schematic=byId('schematic');
-const speed=byId('speed');
-const speedLimitRpm=Number(speed.dataset.limit);
-const commandRangeRpm=Number(speed.max);
+const decrease=byId('decrease');
+const increase=byId('increase');
+const poles=byId('poles');
+let level=0;
 const frequencyChart=byId('frequency-chart');
 const inertia=byId('inertia');
-const reverseSwitch=byId('direction');
-const runButton=byId('run');
+
 const rotorFace=byId('rotor');
 const timeScale=byId('time-scale');
 const rotorStopRpm=.025;
 const rotorTimingThreshold=.1;
-const minimumRunRpm=150;
-let requestedRun=false;
-let lastMask=-1, lastTime=0, sim, uno, motor;
+
+
+let lastMask=-1, lastTime=0, sim, controller, motor;
 let rotorDisplayAngle, lastRotorFrame, lastDisplayFrame=0, paceSample;
 let frequencyHistory=[], nextTelemetryTime=0, startup;
-const motorPoles=4; // CircuitJS ThreePhaseMotorElm uses two pole pairs.
+const motorPoles=()=>Number(poles.value);
 const rpmFormat=new Intl.NumberFormat('vi-VN');
 const fourDecimalFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:4,maximumFractionDigits:4});
 const wallSecondsFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
 const rpmText=rpm=>rpmFormat.format(rpm)+' RPM';
-const synchronousRpm=hz=>rpmText(120*hz/motorPoles);
-const commandHz=()=>speed.valueAsNumber*motorPoles/120;
-const emittedHz=()=>uno.running?uno.hz:0;
+const synchronousRpm=hz=>rpmText(120*hz/motorPoles());
+const commandHz=()=>levelHz[Math.abs(level)];
+const emittedHz=()=>controller.running?controller.hz:0;
 const schematicTab=byId('schematic-tab');
 const transformTab=byId('transform-tab');
 const tabs=[schematicTab,transformTab];
@@ -63,11 +63,11 @@ function clearFrequencyTrace() {
 }
 
 function startTiming() {
-  if(speed.valueAsNumber<minimumRunRpm) {
+  if(level===0) {
     byId('frequency-delay').textContent=byId('rotor-delay').textContent='Dưới ngưỡng chạy';
     return;
   }
-  startup={forward:!reverseSwitch.checked,target:commandHz(),sim:sim.getTime(),wall:performance.now(),frequencyPending:true,rotorPending:true};
+  startup={forward:level>0,target:commandHz(),sim:sim.getTime(),wall:performance.now(),frequencyPending:true,rotorPending:true};
   byId('frequency-delay').textContent=byId('rotor-delay').textContent='Đang đo…';
 }
 
@@ -89,7 +89,7 @@ function recordTelemetry(time) {
     while(frequencyHistory.length>2&&frequencyHistory[1].time<time-.03) frequencyHistory.shift();
   }
   if(!startup||!motor) return;
-  const frequencyReached=startup.frequencyPending&&output===startup.target&&uno.forward===startup.forward;
+  const frequencyReached=startup.frequencyPending&&output===startup.target&&controller.forward===startup.forward;
   const rotorStarted=startup.rotorPending&&Math.abs(motor.getRotorState().rpm)>=rotorTimingThreshold;
   if(!frequencyReached&&!rotorStarted) return;
   const wall=wallSecondsFormat.format((performance.now()-startup.wall)/1000);
@@ -135,37 +135,37 @@ function updatePace(time) {
 }
 
 function updateControls() {
-  const rpm=speed.valueAsNumber;
-  const overLimit=rpm>speedLimitRpm;
-  if(overLimit) requestedRun=false;
-  if(startup&&(!requestedRun||commandHz()!==startup.target||startup.forward===reverseSwitch.checked)) stopTiming();
-  byId('setpoint').textContent=rpmText(rpm);
-  byId('target-rpm').textContent=rpmText(rpm);
-  byId('overspeed').hidden=!overLimit;
-  speed.setAttribute('aria-invalid',String(overLimit));
-  speed.setAttribute('aria-valuetext',rpmText(rpm)+(overLimit?' · vượt giới hạn':''));
-  runButton.disabled=!uno||!motor||overLimit;
-  runButton.textContent=requestedRun?'Dừng':'Chạy';
-  runButton.setAttribute('aria-pressed',String(requestedRun));
-  if(uno) {
-    uno.setInputs(100*rpm/commandRangeRpm,!reverseSwitch.checked,requestedRun);
+  if(startup&&(level===0||commandHz()!==startup.target||startup.forward!==(level>0))) stopTiming();
+  const description=level===0?'0 · Dừng':(level>0?'+':'')+level+' · '+(level>0?'Thuận':'Nghịch');
+  byId('setpoint').textContent=description;
+  byId('target-rpm').textContent=synchronousRpm(commandHz());
+  byId('level-frequency').textContent=commandHz()+' Hz';
+  decrease.disabled=!controller||!motor||level===-3;
+  increase.disabled=!controller||!motor||level===3;
+  document.querySelectorAll('[data-level]').forEach(item=>{
+    item.setAttribute('aria-current',String(Number(item.dataset.level)===level));
+  });
+  if(controller) {
+    controller.setLevel(level);
     recordTelemetry(sim.getTime());
   }
   refreshReadouts();
 }
+function changeLevel(delta) {
+  level=Math.max(-3,Math.min(3,level+delta));
+  updateControls();
+  if(level!==0) startTiming();
+}
 function refreshReadouts() {
-  if(!sim||!uno) return;
+  if(!sim||!controller) return;
   const output=emittedHz();
-  byId('actual').textContent=byId('frequency-output').textContent=output+' Hz';
+  byId('actual').textContent=byId('frequency-output').textContent=rpmFormat.format(Number(output.toFixed(1)))+' Hz';
   byId('frequency-command').textContent=commandHz()+' Hz';
   byId('sync-rpm').textContent=synchronousRpm(output);
-  const requestedForward=!reverseSwitch.checked;
   let state;
-  if(speed.valueAsNumber>speedLimitRpm) state='Lỗi tốc độ đặt quá cao';
-  else if(!requestedRun) state=uno.running?'Đang ngắt PWM':'Đã ngắt lệnh chạy';
-  else if(uno.forward!==requestedForward) state=uno.running?'Đang giảm tần số để đảo chiều':'Chờ đảo chiều · PWM tắt';
-  else if(uno.running) state=uno.forward?'Đang phát PWM thuận':'Đang phát PWM nghịch';
-  else state=speed.valueAsNumber<minimumRunRpm?'Dưới ngưỡng chạy · PWM tắt':'Chờ phát PWM';
+  if(level===0) state=controller.running?'Đang giảm về 0':'Mức 0 · PWM tắt';
+  else if(controller.forward!==(level>0)) state='Đang giảm tần số để đảo chiều';
+  else state=controller.running?(controller.forward?'Đang phát PWM thuận':'Đang phát PWM nghịch'):'Chờ phát PWM';
   byId('state').textContent=state;
   const time=sim.getTime();
   byId('simtime').textContent=(time*1000).toFixed(1)+' ms';
@@ -173,7 +173,7 @@ function refreshReadouts() {
   const rpm=rotor?.rpm??0;
   const moving=Math.abs(rpm)>=rotorStopRpm;
   byId('rpm').textContent=rotor?(moving?rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm)<10?2:0))):'0')+' RPM':'—';
-  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(uno.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):rpm>0?'Ngược chiều kim đồng hồ':'Cùng chiều kim đồng hồ';
+  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(controller.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):rpm>0?'Ngược chiều kim đồng hồ':'Cùng chiều kim đồng hồ';
   const solver=byId('solver');
   solver.hidden=sim.isRunning();
   if(!solver.hidden) {
@@ -181,7 +181,7 @@ function refreshReadouts() {
     solver.textContent=reason?'CircuitJS đã dừng · '+reason:'CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.';
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart,frequencyHistory,time,commandRangeRpm*motorPoles/120);
+  drawFrequencyPlot(frequencyChart,frequencyHistory,time,50);
 }
 
 function renderRotor(now) {
@@ -210,14 +210,13 @@ function render(now) {
   }
   requestAnimationFrame(render);
 }
-speed.addEventListener('input',updateControls);
+decrease.addEventListener('click',()=>changeLevel(-1));
+increase.addEventListener('click',()=>changeLevel(1));
 inertia.addEventListener('input',updateInertia);
 timeScale.addEventListener('input',updateTimeScale);
-reverseSwitch.addEventListener('change',updateControls);
-runButton.addEventListener('click',()=>{
-  requestedRun=!requestedRun;
-  if(requestedRun) startTiming();
-  updateControls();
+poles.addEventListener('change',()=>{
+  // Restart the physical model after changing its electrical/mechanical ratio.
+  byId('reset').click();
 });
 byId('expand').addEventListener('click',async()=>{
   try {
@@ -230,15 +229,15 @@ byId('expand').addEventListener('click',async()=>{
 });
 byId('exit-schematic').addEventListener('click',()=>{if(document.fullscreenElement) void document.exitFullscreen();});
 byId('reset').addEventListener('click',()=>{
-  requestedRun=false;
+  level=0;
   if(sim) {
     sim.setSimRunning(false);
     sim.ontimestep=sim.onreset=sim.onanalyze=undefined;
   }
-  sim=uno=motor=undefined;
-  runButton.disabled=true;
+  sim=controller=motor=undefined;
+  decrease.disabled=increase.disabled=true;
   byId('reset').disabled=true;
-  byId('loading').textContent='Đang nạp CircuitJS và firmware…';
+  byId('loading').textContent='Đang nạp CircuitJS và mô hình STM32…';
   byId('loading').hidden=false;
   startup=undefined;
   byId('frequency-delay').textContent=byId('rotor-delay').textContent='Chưa đo';
@@ -250,18 +249,18 @@ async function getText(url) {
   if(!r.ok) throw new Error('Không đọc được '+url);
   return r.text();
 }
-const resources=Promise.all([getText('ArduinoInverter/ArduinoInverter.hex'),getText('arduino-inverter.circuitjs')]);
+const resources=getText('stm32-inverter.circuitjs');
 
 async function attach() {
   try {
     canvas.contentWindow.oncircuitjsloaded=async api=>{
       try {
         api.setSimRunning(false);
-        const [hex,circuit]=await resources;
+        const circuit=await resources;
         api.importCircuit(circuit,false);
         sim=api;
         function resetController() {
-          requestedRun=false;
+          level=0;
           startup=undefined;
           clearFrequencyTrace();
           transformView.reset();
@@ -270,14 +269,15 @@ async function attach() {
           lastMask=-1;
           rotorDisplayAngle=paceSample=undefined;
           byId('frequency-delay').textContent=byId('rotor-delay').textContent='Chưa đo';
-          uno=createUno(hex);
+          controller=createSTM32();
           for(const name of names) sim.setExtVoltage(name,0);
           updateControls();
           updateInertia();
+          motor?.setPolePairs(Number(poles.value)/2);
         }
         const findMotor=()=>api.getElements().find(el=>el.getType()==='ThreePhaseMotorElm');
         motor=findMotor();
-        if(!motor?.getRotorState||!motor.setRotorInertia) throw new Error('Không truy cập được mô hình rotor từ CircuitJS.');
+        if(!motor?.getRotorState||!motor.setRotorInertia||!motor.setPolePairs) throw new Error('Không truy cập được mô hình rotor từ CircuitJS.');
         resetController();
         updateTimeScale();
         sim.onreset=resetController;
@@ -285,32 +285,32 @@ async function attach() {
           const current=findMotor();
           if(current!==motor) {
             motor=current;
-            requestedRun=false;
+            level=0;
             stopTiming();
             transformView.reset();
             rotorDisplayAngle=undefined;
             updateControls();
             updateInertia();
           }
-          // A rebuilt driver can have a new input source even if the AVR pins have not changed.
-          const mask=uno.gates;
-          names.forEach((name,i)=>api.setExtVoltage(name,mask & (1<<(2+i)) ? 5 : 0));
+          // A rebuilt driver can have a new input source even if the STM32 pins have not changed.
+          const mask=controller.gates;
+          names.forEach((name,i)=>api.setExtVoltage(name,mask & (1<<(2+i)) ? logicVoltage : 0));
           lastMask=-1;
         };
-        // Advance AVR instructions once per accepted solver step.
+        // Advance the TIM1 functional model once per accepted solver step.
         sim.ontimestep=()=>{
           const now=sim.getTime();
           if(now<lastTime) resetController();
           lastTime=now;
-          uno.advance(Math.round(now*clockHz));
-          if(motor) transformView.sampleVoltage(now,motor,uno);
-          const mask=uno.gates;
+          controller.advance(Math.round(now*clockHz));
+          if(motor) transformView.sampleVoltage(now,motor,controller);
+          const mask=controller.gates;
           const changes=mask^lastMask;
           if(changes!==0) {
             transformView.recordGates(now,mask);
             names.forEach((name,i)=>{
               const bit=1<<(2+i);
-              if(changes&bit) sim.setExtVoltage(name,mask&bit?5:0);
+              if(changes&bit) sim.setExtVoltage(name,mask&bit?logicVoltage:0);
             });
             lastMask=mask;
           }

@@ -245,7 +245,7 @@ diff --git a/ts/SimulationManager.ts b/ts/SimulationManager.ts
 diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
 --- a/ts/ThreePhaseMotorElm.ts
 +++ b/ts/ThreePhaseMotorElm.ts
-@@ -38,11 +38,10 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -38,11 +38,10 @@
      b: number;
      angle: number = CircuitElm.pi / 2;
      speed: number = 0;
@@ -258,7 +258,16 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
      voltSources: VoltageSource[];
      J: number;
      posts: Point[];
-@@ -77,7 +76,6 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -53,7 +52,7 @@
+     readonly n001_ind = 6;  readonly n002_ind = 7;  readonly n003_ind = 8;
+     readonly n004_ind = 9;  readonly n005_ind = 10; readonly n006_ind = 11;
+     readonly n007_ind = 12;
+-    readonly Zp = 2;
++    Zp = 2;
+     readonly coilCount = 5;
+     readonly coilNodes = [6, 1, 8, 3, 10, 5, 7, 9, 11, 12];
+
+@@ -77,7 +76,6 @@
          this.curcounts = [0, 0, 0];
          this.coilCurrents = new Array(this.coilCount).fill(0);
          this.coilCurSourceValues = new Array(this.coilCount).fill(0);
@@ -266,7 +275,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
      }
 
      getDumpType(): number { return 427; }
-@@ -106,10 +104,48 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -106,10 +104,52 @@
 
      getAngle(): number { return this.angle; }
 
@@ -276,7 +285,11 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
 +            angle: this.angle,
 +            rpm: this.speed * 60 / (2 * CircuitElm.pi),
 +            inertia: this.J,
++            polePairs: this.Zp,
 +        });
++        this._jsProxy!.setPolePairs = (pairs: number) => {
++            if (Number.isInteger(pairs) && pairs >= 1 && pairs <= 6) this.Zp = pairs;
++        };
 +        this._jsProxy!.setRotorInertia = (inertia: number) => {
 +            if (Number.isFinite(inertia) && inertia > 0) this.J = inertia;
 +        };
@@ -315,7 +328,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
          const q = (Math.abs(this.dy) > Math.abs(this.dx)) ? -1 : 1;
          for (let i = 0; i !== 3; i++) {
              this.interpPoint(this.point1, this.point2, this.posts[i*2],   0, -q*32*(i-1));
-@@ -128,7 +164,10 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -128,7 +168,10 @@
 
      reset(): void {
          super.reset();
@@ -327,7 +340,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
          this.coilCurSourceValues = new Array(this.coilCount).fill(0);
          this.coilCurrents = new Array(this.coilCount).fill(0);
      }
-@@ -181,7 +220,6 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -181,7 +224,6 @@
 
          CircuitElm.sim.stampVoltageSource(n002, CircuitNode.ground, this.voltSources[0]);
          CircuitElm.sim.stampVoltageSource(n006, CircuitNode.ground, this.voltSources[1]);
@@ -335,7 +348,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
      }
 
      setVoltageSource(n: number, v: VoltageSource): void {
-@@ -194,15 +232,24 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -194,15 +236,24 @@
      vs2value: number = 0;
 
      startIteration(): void {
@@ -367,7 +380,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
      }
 
      doStep(): void {
-@@ -215,25 +262,24 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -215,25 +266,24 @@
      }
 
      calculateCurrent(): void {
@@ -403,7 +416,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
 
      readonly cr = 37;
 
-@@ -244,6 +290,11 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -244,6 +294,11 @@
              CircuitElm.drawThickLine(g, this.posts[i], this.leads[i]);
          }
          for (let i = 0; i !== 3; i++) {
@@ -415,7 +428,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
              this.curcounts[i] = this.updateDotCountImpl(this.coilCurrents[i], this.curcounts[i]);
              this.drawDots(g, this.posts[i*2],   this.leads[i*2],   this.curcounts[i]);
              this.drawDots(g, this.leads[i*2+1], this.posts[i*2+1], this.curcounts[i]);
-@@ -258,11 +309,15 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -258,11 +313,15 @@
          const q = 0.28 * 1.7 * 36 / this.dn * 37/27;
          for (let k = 0; k < 3; k++) {
              const a = angleAux + k * CircuitElm.pi / 3;
@@ -433,7 +446,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
          g.setColor(this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.whiteColor);
          g.save();
          if (Math.abs(this.dy) > Math.abs(this.dx)) {
-@@ -280,7 +335,6 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -280,7 +339,6 @@
              }
          }
          g.restore();
@@ -441,7 +454,7 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
      }
 
      static drawThickerLine(g: Graphics, pa: Point, pb: Point): void {
-@@ -297,8 +351,20 @@ export class ThreePhaseMotorElm extends CircuitElm {
+@@ -297,8 +355,20 @@
 
      getInfo(arr: string[]): void {
          arr[0] = "3-Phase Motor";
