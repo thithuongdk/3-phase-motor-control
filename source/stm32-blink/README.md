@@ -1,44 +1,45 @@
-# LED 5 nấc trên WeAct STM32G431CBU6
+# Hai nút và LED báo 7 mức trên WeAct STM32G431CBU6
 
-Firmware thử board WeAct G431, bản QFN48 dùng STM32G431CBU6. LED người dùng nối PC6. Nút KEY nối PC13, tác động mức cao. Chân được đối chiếu với mã `board.h` và `board.c` của hãng ở commit `005af63f390b6c74aecebdf362efb4929ffe4e2b`.
+Firmware dùng LED xanh PC6 của board QFN48 và hai nút nhấn thường hở lắp ngoài. Nút Tăng nối PB0/B0 (P2.9) với GND, nút Giảm nối PB1/B1 (P2.10) với GND. Hai ngõ vào dùng pull-up nội, nhấn tác động mức thấp. Nút KEY có sẵn trên board nối PC13, còn BOOT0 nối PB8.
 
-Khởi động ở nấc 1. Mỗi lần bấm KEY tăng một nấc, nấc 5 quay về nấc 1. Giữ nút chỉ tăng một lần. Chống dội cho cả bấm và thả là 30 ms. RESET khởi động lại ở nấc 1.
+Khởi động và RESET về mức 0, LED tắt liên tục. Mỗi lần nhấn Tăng hoặc Giảm đổi một mức trong −3…0…+3, giới hạn tại hai đầu. Chống dội bấm/thả 30 ms. Giữ nút chỉ đổi một lần. Nhấn cả hai nút cùng lúc giữ nguyên mức, thả nút trước khi thao tác tiếp.
 
-| Nấc | Thời gian sáng | Thời gian tắt | Chu kỳ đầy đủ |
+| Mức | Sáng | Tắt | Chu kỳ |
 | --- | --- | --- | --- |
-| 1 | 1000 ms | 1000 ms | 2 giây |
-| 2 | 500 ms | 500 ms | 1 giây |
-| 3 | 250 ms | 250 ms | 500 ms |
-| 4 | 125 ms | 125 ms | 250 ms |
-| 5 | 50 ms | 50 ms | 100 ms |
+| −3 | 125 ms | 375 ms | 500 ms |
+| −2 | 250 ms | 750 ms | 1000 ms |
+| −1 | 500 ms | 1500 ms | 2000 ms |
+| 0 | Tắt liên tục | Tắt liên tục | — |
+| +1 | 1500 ms | 500 ms | 2000 ms |
+| +2 | 750 ms | 250 ms | 1000 ms |
+| +3 | 375 ms | 125 ms | 500 ms |
 
-Firmware dùng HSI16 và SysTick 1 ms. Chương trình đặt ở `0x08000000`, dành 128 KiB Flash và 22 KiB SRAM liên tục. Chip còn có 10 KiB CCM SRAM riêng. Các tệp được build bằng Arm GNU GCC 12.2.1, không cần thư viện Arduino.
+Mức nghịch có thời gian sáng bằng 25% chu kỳ. Mức thuận có thời gian sáng bằng 75% chu kỳ. PC6 xuất mức cao khi LED sáng.
 
-## Build và kiểm tra logic
+Bản firmware này xử lý hai nút và LED báo mức. Các GPIO dùng cho PWM motor trong thiết kế web chưa được cấu hình trong bản này.
 
-Từ thư mục này, chạy với Arm GNU Toolchain có trên PATH.
+Bản BIN hiện tại dài 1032 byte, đã nạp vào board serial `208435863130` tại `0x08000000` qua DFU và đọc lại khớp từng byte. SHA-256 là `c56a27104d113bf28e4f6111492b11eb86edcc9905b203cac6d3b75bf1a9c1bd`.
+
+## Build và kiểm tra
+
+Firmware dùng HSI16 và SysTick 1 ms, đặt ở `0x08000000`, dành 128 KiB Flash và 22 KiB SRAM liên tục. Chip còn có 10 KiB CCM SRAM riêng. Build dùng Arm GNU GCC, không cần thư viện Arduino.
 
 ```sh
 make
 make test
 ```
 
-`make test` dùng trình biên dịch C trên máy để kiểm tra năm chu kỳ, chống dội, giữ nút, quay về nấc 1 và tràn bộ đếm thời gian. Kết quả build nằm trong `public/STM32Blink/`, gồm BIN, HEX và ELF. Chạy `make clean all` để biên dịch lại.
+Kết quả build trong `public/STM32Blink/` gồm `weact-g431-blink.bin`, `.hex` và `.elf`. Test trên máy kiểm tra cả hai nút, giới hạn ±3, đi qua 0, chống dội, giữ nút, nhấn đồng thời, toàn bộ thời gian sáng/tắt và tràn bộ đếm SysTick.
 
 ## Nạp qua USB DFU
 
-1. Kết nối board bằng cáp USB có truyền dữ liệu. Giữ BOOT0, bấm rồi thả RESET, sau khoảng 0,5 giây thả BOOT0. Thiết bị sẽ hiện là STM32 Bootloader trong chế độ DFU.
-2. Mở STM32CubeProgrammer trên máy đang cắm board, chọn USB rồi Connect.
-3. Chọn `weact-g431-blink.hex`, dùng Download với Verify. Tệp HEX chứa địa chỉ nạp. Nếu dùng BIN, đặt địa chỉ bắt đầu là `0x08000000`.
-4. Thả BOOT0, bấm RESET để chạy. Kiểm tra LED ở nấc 1, bấm KEY qua đủ năm nấc và giữ KEY để kiểm tra tốc độ chỉ thay đổi một lần.
-
-Nếu dùng STM32CubeProgrammer CLI, kiểm tra thiết bị trước khi nạp.
+Kết nối cáp USB có truyền dữ liệu. Giữ BOOT0, bấm rồi thả RESET, sau khoảng 0,5 giây thả BOOT0. Hoặc giữ BOOT0 khi cắm cáp USB rồi thả sau 1 giây. Board hiện dưới tên DFU in FS Mode, VID/PID `0483:df11`.
 
 ```sh
-STM32_Programmer_CLI -l usb
-STM32_Programmer_CLI -c port=USB1 -d weact-g431-blink.hex -v
+dfu-util -l
+dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D ../../public/STM32Blink/weact-g431-blink.bin
 ```
 
-Lệnh nạp ghi đè chương trình hiện tại trong Flash ứng dụng. Sau khi nạp, dùng nút RESET theo bước 4. Máy Cloud của phiên làm việc này chưa có USB chuyển tiếp từ máy đang cắm board, nên việc xác nhận nạp và đo tốc độ LED trên phần cứng còn chờ kết nối thiết bị.
+Đọc lại đúng số byte của BIN và so sánh trước khi cho chạy. Thả BOOT0 và bấm RESET để khởi động. Kiểm tra mức 0 tắt LED, nhấn hai nút ngoài qua đủ bảy mức và kiểm tra hai đầu ±3.
 
-Tài liệu chân board và USB DFU của hãng nằm trong kho WeAct. [WeAct G431](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
+Chân board được đối chiếu với sơ đồ QFN48 V1.0 và mã `board.h`/`board.c` của hãng. [WeAct STM32G431](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
