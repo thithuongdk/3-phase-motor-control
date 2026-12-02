@@ -1,3 +1,4 @@
+/* Test C++ tren PC. assert dung ngay khi chong doi, muc hoac pha LED sai. */
 #include <assert.h>
 #include <stdio.h>
 #include "blink.h"
@@ -10,7 +11,7 @@ static void click(BlinkState *state, uint32_t *now, bool increase)
     blink_update(state, *now, increase, !increase);
     assert(state->level == previous);
     blink_update(state, ++*now, increase, !increase);
-    // A held button generates one click.
+    // Giu nut hon mot chu ky LED van chi doi muc mot lan.
     const int8_t accepted = state->level;
     *now += 2100U;
     blink_update(state, *now, increase, !increase);
@@ -22,7 +23,7 @@ static void click(BlinkState *state, uint32_t *now, bool increase)
 
 int main(void)
 {
-    BlinkState state = {0};
+    BlinkState state = {};
     uint32_t now = 0;
     blink_update(&state, now, false, false);
     assert(state.level == 0 && !state.led_on);
@@ -43,7 +44,7 @@ int main(void)
         assert(state.level == level);
     }
 
-    // Contact bounce shorter than 30 ms must be ignored on both buttons.
+    // Rung tiep diem 5 ms qua lai tren ca hai nut phai giu nguyen muc.
     for (unsigned int i = 0; i < 10; ++i) {
         now += 5U;
         blink_update(&state, now, i % 2U == 0U, i % 2U != 0U);
@@ -57,21 +58,22 @@ int main(void)
     blink_update(&state, now, true, true);
     assert(state.level == 0);
 
-    // Check every millisecond of all six blink patterns across two cycles.
+    // Kiem tung ms trong hai chu ky cua ca sau mau nhay LED.
     const uint16_t periods[4] = {0, 2000, 1000, 500};
     for (int level = -3; level <= 3; ++level) {
         if (level == 0) continue;
         const unsigned int period = periods[level < 0 ? -level : level];
         const unsigned int on_time = level > 0 ? period * 3U / 4U : period / 4U;
-        state = (BlinkState){.level = level};
+        state = {};
+        state.level = level;
         for (unsigned int tick = 0; tick < 2U * period; ++tick) {
             blink_update(&state, tick, false, false);
             assert(state.led_on == (tick % period < on_time));
         }
     }
 
-    // Both debounce and LED timing must survive the 32-bit SysTick rollover.
-    state = (BlinkState){0};
+    // Kiem chong doi va pha LED qua lan tran SysTick 32 bit.
+    state = {};
     now = UINT32_MAX - 20U;
     blink_update(&state, now, true, false);
     now += 30U;
@@ -81,7 +83,9 @@ int main(void)
     assert(state.led_on);
     blink_update(&state, now + 1500U, true, false);
     assert(!state.led_on);
-    state = (BlinkState){.level = -3, .led_period_started_at = UINT32_MAX - 100U};
+    state = {};
+    state.level = -3;
+    state.led_period_started_at = UINT32_MAX - 100U;
     blink_update(&state, 23U, false, false);
     assert(state.led_on);
     blink_update(&state, 24U, false, false);

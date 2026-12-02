@@ -1,5 +1,8 @@
-// Functional model of STM32G431 TIM1 center-aligned complementary PWM.
-// This browser model generates timer edges directly in simulation time.
+// Mo hinh PWM cho web. level -3..+3 chon chieu va 15/30/50 Hz.
+// Mat na gates giu thu tu UH, UL, VH, VL, WH, WL o bit 2..7.
+// Ten nguon names phai khop ExtVoltage trong public/stm32-inverter.circuitjs.
+// Mo hinh chuc nang TIM1 STM32G431, PWM doi xung va hai ngo H/L bo sung nhau.
+// Cac canh timer duoc tao theo thoi gian mo phong trong trinh duyet.
 export const clockHz = 170_000_000;
 export const pwmPeriod = .0001;
 export const deadTime = .000004;
@@ -12,6 +15,8 @@ export function createSTM32() {
   let cycles = 0, level = 0, hz = 0, angle = 0, forward = true;
   let frameIndex = -1, gates = 0, events = [], eventIndex = 0;
 
+  // Chuan bi mot chu ky PWM 100 us. Doi chieu se ha Hz ve 0 truoc.
+  // Gioi han thay doi 1.8 Hz/khung la tham so demo cua mo hinh web.
   function planFrame(index) {
     const desiredForward = level >= 0;
     const target = desiredForward === forward ? levelHz[Math.abs(level)] : 0;
@@ -27,17 +32,21 @@ export function createSTM32() {
       gates = 0;
       return;
     }
+    // Ba tham chieu lech nhau 120 do dien. Common-mode giua min/max
+    // tao duty SVPWM va giu ba nhanh doi xung quanh muc 50%.
     const phase = [0, -turn / 3, turn / 3].map(offset => Math.cos(angle + offset));
     const common = -(Math.max(...phase) + Math.min(...phase)) / 2;
     const modulation = .9 * hz / 50;
     const start = index * pwmPeriod;
     const add = (time, bit, on) => events.push({cycle: Math.round((start + time) * clockHz), bit, on});
+    // Moi nhanh co cap bit H/L. Lich canh dung tick clock 170 MHz.
+    // Nguon dien ap trong CircuitJS nhan 3.3 V khi bit tuong ung la 1.
     phase.forEach((value, index) => {
       const duty = .5 + modulation * (value + common) / 2;
       const rise = pwmPeriod * (1 - duty) / 2;
       const fall = pwmPeriod - rise;
       const high = 1 << (2 + index * 2), low = high << 1;
-      // Blank both switches at every transition. Short pulses are suppressed.
+      // Tat ca hai khoa truoc moi lan chuyen nhanh. Bo cac xung ngan hon dead time.
       if (rise > deadTime && !(gates & low)) add(deadTime, low, true);
       add(rise, low, false);
       if (fall - rise > deadTime) add(rise + deadTime, high, true);
@@ -47,6 +56,8 @@ export function createSTM32() {
     events.sort((a, b) => a.cycle - b.cycle || Number(a.on) - Number(b.on));
   }
 
+  // target tinh bang tick CPU mo phong. Bo giai goi sau tung buoc nho
+  // hon mot chu ky PWM de cac canh duoc truyen dung thu tu vao mach.
   function advance(target) {
     if (!Number.isFinite(target) || target < cycles) throw new Error('Invalid STM32 timer deadline');
     const targetFrame = Math.floor(target / (clockHz * pwmPeriod));
@@ -76,7 +87,7 @@ export function createSTM32() {
   };
 }
 
-// PC6 user LED on the WeAct QFN48 board. Timing is expressed in milliseconds.
+// LED PC6 tren board WeAct QFN48. Thoi gian sang/tat tinh bang ms.
 export function levelLedTiming(level) {
   if (!Number.isInteger(level) || level < -3 || level > 3) throw new Error('Invalid speed level');
   if (level === 0) return {onMs: 0, offMs: 0};

@@ -1,3 +1,5 @@
+// Ve xung UVW va vector dien ap alpha-beta/dq.
+// Duty, goc dien va dien ap dung cung khung PWM da hoan tat.
 import {pwmPeriod} from './stm32-runtime.mjs';
 import {createVoltageMeasurement} from './transform-signals.mjs';
 
@@ -155,7 +157,7 @@ function drawVector(canvas, voltage, frame, rotating) {
 
   const magnitude = Math.hypot(voltage.alpha, voltage.beta);
   if (magnitude >= .5) {
-    // The reference circle represents the 300 V DC bus in this circuit.
+    // Vong tron tham chieu tuong ung bus DC 300 V cua mach hien tai.
     const scale = radius / 300;
     arrow(ctx, x, y, x + voltage.alpha * scale, y - voltage.beta * scale, cyan, 3);
   }

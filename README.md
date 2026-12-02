@@ -1,93 +1,66 @@
-# WEACT-G431 điều khiển nghịch lưu ba pha
+# WeAct STM32G431CBU6
 
-Web mô phỏng STM32G431CBU6 trên board WEACT-G431, ba bo gate driver A2415S + HCPL-3120, ba module nửa cầu SEMiX402GB066HDs và động cơ cảm ứng đấu tam giác. Triển khai production tại https://3-phase-motor-control.vercel.app/ qua GitHub và Vercel, phục vụ thư mục `public/`.
+Project gom firmware C++ cho board WeAct QFN48, web mo phong motor ba pha va cac file de nap qua USB DFU.
 
-Hai nút **Giảm** và **Tăng** đi từng mức, giới hạn ở −3 và +3. Khởi động và reset về 0. Mức âm chạy nghịch, mức dương chạy thuận. Mức 0 giảm tần số về 0 rồi tắt sáu PWM. Chuyển chiều giảm tần số về 0 trước khi phát thứ tự pha đối diện. Rotor giảm tốc theo quán tính.
+Web production tai https://3-phase-motor-control.vercel.app/.
 
-| Mức | Chiều | Tần số điện | RPM đồng bộ với 4 cực |
-| --- | --- | --- | --- |
-| −3 | Nghịch | 50 Hz | 1.500 |
-| −2 | Nghịch | 30 Hz | 900 |
-| −1 | Nghịch | 15 Hz | 450 |
-| 0 | Dừng | 0 Hz | 0 |
-| +1 | Thuận | 15 Hz | 450 |
-| +2 | Thuận | 30 Hz | 900 |
-| +3 | Thuận | 50 Hz | 1.500 |
+## Cau truc
 
-Các tần số 15/30/50 Hz là giá trị demo được chọn cho ba mức. Mô hình dùng V/f vòng hở, tăng/giảm tối đa 1,8 Hz mỗi chu kỳ PWM 100 µs. RPM đồng bộ được tính bằng `120 × f / số cực từ`. RPM rotor có độ trượt và được đọc từ CircuitJS.
+```text
+source/
+  stm32/                     Firmware C++17 cho board that
+    main.cpp                 Khoi tao clock, GPIO, SysTick va vong lap chinh
+    blink.h                  Hai nut, 7 muc va quy uoc LED
+    startup.S                Vector ngat va khoi tao RAM
+    stm32g431cb.ld            Bo tri Flash/RAM
+    test_blink.cpp           Test logic tren PC
+    Makefile                 Build BIN, HEX, ELF
+    README.md                Dau day, build va nap
+  web/                       Ma giao dien va mo hinh PWM trong trinh duyet
+    panel.mjs                Diem vao giao dien
+    stm32-runtime.mjs        Mo hinh TIM1 va quy uoc LED
+    transform-*.mjs          Bien doi UVW -> alpha-beta -> dq
+    frequency-plot.mjs       Do thi tan so
+    stm32-runtime.test.mjs   Test mo hinh PWM va LED
+    circuitjs/               Nguon goc, commit va patch CircuitJS
+public/                      Cac tep Vercel phuc vu
+  index.html                 Trang web
+  panel.js                   Bundle giao dien
+  STM32Blink/                File nap firmware
+    weact-g431-blink.bin
+    weact-g431-blink.hex
+    weact-g431-blink.elf
+  stm32-inverter.circuitjs    Mach mo phong
+  assets/                    Anh board
+  falstad/                   Bo giai CircuitJS
+  licenses/                  Giay phep phan mem
+vercel.json                  Cau hinh phuc vu public/
+```
 
-## 12 cuộn stator
+## Firmware tren board
 
-Motor của người dùng có 12 cuộn stator chia thành 4 nhóm U/V/W. Web hiển thị đủ 12 cuộn theo nhóm. Phần điện trong CircuitJS dùng ba nhánh tương đương của các cuộn cùng pha, giữ tham số điện của mô hình hiện có. Vị trí hiển thị cuộn theo nhóm chỉ phục vụ nhận diện pha.
+Firmware hien tai doc hai nut ngoai va phat mau LED PC6 cho 7 muc -3..+3. Khoi dong o muc 0, LED tat. Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Moi lan nhan doi mot muc, chong doi 30 ms, gioi han tai -3 va +3.
 
-Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khởi tạo ở 4 cực từ mô hình trước, cho phép chọn 2/4/6/8/12 cực. Thay đổi số cực cập nhật trực tiếp hệ số đôi cực trong phương trình mômen và sức phản điện động của CircuitJS, đồng thời khởi tạo lại mô phỏng. Cần chọn theo thông số motor để có RPM phù hợp.
+LED nghich sang 25% chu ky, LED thuan sang 75% chu ky. Do lon 1/2/3 dung chu ky 2000/1000/500 ms. Khoi GPIO duoc ghi chu chi tiet trong `main.cpp`. Web co mo hinh PWM TIM1 cho tang cong suat va motor, chay trong trinh duyet.
 
-## Bộ điều khiển STM32 trên web
+Xem [huong dan firmware va map chan](source/stm32/README.md) va [huong dan web](source/web/README.md).
 
-`source/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 170 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
+## Build firmware va test
 
-Board thật đã được nạp firmware hai nút PB0/PB1 và LED C6 báo 7 mức trong `source/stm32-blink/`. Flash được đọc lại và khớp toàn bộ 1032 byte với bản BIN. Web chạy mô hình TIM1 bằng JavaScript trong trình duyệt. Điều khiển motor thật cần firmware PWM và tầng công suất được triển khai riêng.
-
-Mỗi bo gate driver có hai kênh cách ly độc lập. Nguồn lý tưởng A2415S cấp +15 V và COM cho HCPL-3120, COM nối emitter tương ứng. Điện trở đầu vào LED trong mạch STM32 là 180 Ω cho mức logic 3,3 V. Điện trở gate là 8,2 Ω. Bus DC mô phỏng 300 V. Những giá trị linh kiện này thuộc mô hình.
-
-
-## Map chân WeAct STM32G431CBU6
-
-Bảng đầy đủ trên web tại `#stm32-pinmap` ghi số giắc P1/P2, tên GPIO, tên in trên board, số chân chip QFN48 và đầu dây cần nối. Hình board nhìn mặt chip, USB-C bên trái, P1 phía dưới và P2 phía trên. Sơ đồ con WEACT-G431 trong CircuitJS cũng có chú thích I/O.
-
-| Tín hiệu | GPIO / nhãn board | Giắc | Chân QFN48 | Cấu hình |
-| --- | --- | --- | --- | --- |
-| UH | PA8 / A8 | P1.10 | 30 | TIM1_CH1 AF6 |
-| UL | PB13 / B13 | P1.6 | 26 | TIM1_CH1N AF6 |
-| VH | PA9 / A9 | P1.11 | 31 | TIM1_CH2 AF6 |
-| VL | PB14 / B14 | P1.7 | 27 | TIM1_CH2N AF6 |
-| WH | PA10 / A10 | P1.12 | 32 | TIM1_CH3 AF6 |
-| WL | PB15 / B15 | P1.8 | 28 | TIM1_CH3N AF4 |
-| Tăng | PB0 / B0 | P2.9 | 17 | Input pull-up, nhấn nối GND |
-| Giảm | PB1 / B1 | P2.10 | 18 | Input pull-up, nhấn nối GND |
-| LED 7 mức | PC6 / C6 | P1.9 | 29 | Output, mức cao bật LED |
-| KEY trên board | PC13 / C13 | P2.24 | 2 | Input pull-down, nhấn mức cao |
-| BOOT0 | PB8 / B8 | P1.23 | 46 | Nút chọn boot |
-| RESET | PG10/NRST | P2.19 | 7 | Nhấn kéo xuống GND |
-| SWDIO | PA13 / DIO | P3.2 | 36 | Debug |
-| SWCLK | PA14 / CLK | P3.3 | 37 | Debug |
-
-PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối COM phía đầu vào PWM của ba bo và GND của hai nút. Nguồn gate cách ly dùng COM/emitter riêng cho từng kênh. USB-C dùng PA11 D− và PA12 D+. VCC là đầu vào ổn áp, 3V3 là nguồn logic, V+ là VREF+ và VB là nguồn dự phòng RTC. Các đường nguồn được ghi chi tiết trên web.
-
-Đối chiếu sơ đồ QFN48 V1.0 và bảng 12–13 của datasheet ST trong kho hãng. [WeAct Studio](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
-
-## LED PC6 báo 7 mức trên web
-
-Mức 0 tắt liên tục. Mức nghịch sáng 25% chu kỳ và mức thuận sáng 75% chu kỳ. Chu kỳ mức 1/2/3 lần lượt 2000/1000/500 ms.
-
-| Mức | Sáng | Tắt |
-| --- | --- | --- |
-| −3 | 125 ms | 375 ms |
-| −2 | 250 ms | 750 ms |
-| −1 | 500 ms | 1500 ms |
-| 0 | Tắt liên tục | Tắt liên tục |
-| +1 | 1500 ms | 500 ms |
-| +2 | 750 ms | 250 ms |
-| +3 | 375 ms | 125 ms |
-
-Đèn trên giao diện phản ánh mức đang chọn theo thời gian thực trình duyệt, độc lập với nhịp bộ giải CircuitJS. Quy ước này dùng LED PC6 có sẵn trên board. Board thật đã được nạp cùng quy ước LED 7 mức bằng firmware trong `source/stm32-blink/`, sử dụng hai nút ngoài PB0/PB1.
-
-## Chế độ xem
-
-- Sơ đồ CircuitJS cho phép bấm đúp các bo driver và module SEMiX để xem linh kiện bên trong.
-- Tab UVW → αβ → dq dùng các cạnh PWM và điện áp cuộn dây đo từ bộ giải. Duty, góc và điện áp thuộc cùng chu kỳ PWM đã hoàn tất. Có thể bật/tắt lọc vector αβ.
-- Bảng rotor hiển thị RPM, chiều và quán tính. Hình rotor quay ở nhịp dễ quan sát. CircuitJS dùng góc cơ mô phỏng.
-- Đồ thị tần số dùng Hz đang phát và Hz đặt, kèm độ trễ khởi động theo giây thực và giây mô phỏng.
-- Hệ số thời gian 0,5×–2× điều chỉnh nhịp xử lý. Ô nhịp đo được hiển thị tiến độ của bộ giải.
-
-## Build và kiểm tra
+Can Arm GNU Toolchain voi `arm-none-eabi-g++`, `objcopy`, `size` tren PATH. Test tren may tinh dung compiler C++17.
 
 ```sh
-node source/stm32-runtime.test.mjs
-npx --yes esbuild source/panel.mjs --bundle --format=esm --outfile=public/panel.js
+make -C source/stm32 all test
+node source/web/stm32-runtime.test.mjs
+```
+
+File BIN/HEX/ELF duoc tao trong `public/STM32Blink/`. BIN nap tai `0x08000000`, HEX da chua dia chi. Chu thich trong source C++, assembly, linker script va ma web tu viet dung tieng Viet khong dau.
+
+## Build va chay web
+
+```sh
+npx --yes esbuild source/web/panel.mjs --bundle --format=esm --outfile=public/panel.js
 python3 -m http.server 5178 --directory public
 ```
 
-Test bộ điều khiển kiểm tra bảy mức, đảo chiều, dừng, khóa bù không chồng dẫn, dead time và đầu vào không hợp lệ. `source/CircuitJS-source.tar.gz` chứa nguồn CircuitJS gốc, `source/CircuitJS-rotor-layout.patch` chứa các thay đổi bộ giải, rotor và API. Giải nén, áp dụng patch, chạy `npm install` và `npm run build` trong thư mục `ts/` để build CircuitJS. Giấy phép nằm trong `public/licenses/`.
-
-Các tệp Arduino cũ được lưu trong `public/ArduinoInverter/`, `public/arduino-inverter.circuitjs` và `source/uno-runtime.mjs`. Trang hiện tại dùng `public/stm32-inverter.circuitjs` và bộ điều khiển STM32.
+Mo http://localhost:5178. Vercel phuc vu `public/` theo `vercel.json`. Nguon CircuitJS va patch nam trong `source/web/circuitjs/` de build lai bo giai khi can.

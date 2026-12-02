@@ -1,3 +1,5 @@
+// Ve tan so dien dang phat va tan so dat theo thoi gian mo phong.
+// Truc ngang dung giay mo phong, nhan hien thi ms. Tan so tinh bang Hz.
 export function drawFrequencyPlot(canvas, history, elapsed, maxHz) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;

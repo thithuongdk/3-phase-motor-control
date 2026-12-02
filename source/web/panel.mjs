@@ -1,3 +1,5 @@
+// Diem vao giao dien web. Noi hai nut, LED va so lieu rotor voi API CircuitJS.
+// clockHz trong mo hinh PWM la 170 MHz. Firmware LED phan cung dung HSI16.
 import {createSTM32,clockHz,names,logicVoltage,levelHz,levelLedTiming} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
@@ -196,7 +198,7 @@ function renderRotor(now) {
   if(rotorDisplayAngle===undefined) {
     rotorDisplayAngle=-angle*180/Math.PI%360;
   } else if(Math.abs(rpm)>=rotorStopRpm&&sim.isRunning()) {
-    // Use a readable range for the indicator while CircuitJS draws the mechanical angle.
+    // Toc do hinh rotor duoc gioi han de de quan sat. CircuitJS ve goc co tu bo giai.
     const displayRpm=Math.min(45,6+Math.abs(rpm)/40);
     rotorDisplayAngle=(rotorDisplayAngle-Math.sign(rpm)*displayRpm*6*elapsed/1000)%360;
   } else {
@@ -225,7 +227,7 @@ increase.addEventListener('click',()=>changeLevel(1));
 inertia.addEventListener('input',updateInertia);
 timeScale.addEventListener('input',updateTimeScale);
 poles.addEventListener('change',()=>{
-  // Restart the physical model after changing its electrical/mechanical ratio.
+  // Khoi dong lai mo hinh sau khi doi ti so giua goc dien va goc co.
   byId('reset').click();
 });
 byId('expand').addEventListener('click',async()=>{
@@ -302,12 +304,12 @@ async function attach() {
             updateControls();
             updateInertia();
           }
-          // A rebuilt driver can have a new input source even if the STM32 pins have not changed.
+          // Khi dung lai driver, nguon dau vao co the doi du trang thai chan STM32 van nhu cu.
           const mask=controller.gates;
           names.forEach((name,i)=>api.setExtVoltage(name,mask & (1<<(2+i)) ? logicVoltage : 0));
           lastMask=-1;
         };
-        // Advance the TIM1 functional model once per accepted solver step.
+        // Chay mo hinh TIM1 mot lan cho moi buoc tinh duoc bo giai chap nhan.
         sim.ontimestep=()=>{
           const now=sim.getTime();
           if(now<lastTime) resetController();
@@ -338,7 +340,7 @@ async function attach() {
         byId('loading').textContent=err.message;
       }
     };
-    // Every reload has a new content window. The initial hook is set before navigation.
+    // Moi lan tai lai tao contentWindow moi. Dang ky hook truoc khi chuyen trang iframe.
     if(canvas.contentWindow.CircuitJS1) canvas.contentWindow.oncircuitjsloaded(canvas.contentWindow.CircuitJS1);
   } catch(err) {
     byId('loading').textContent=err.message;
@@ -346,7 +348,7 @@ async function attach() {
 }
 
 canvas.addEventListener('load',attach);
-// A small blank circuit suppresses CircuitJS's built-in demo while the real circuit is fetched.
+// Nap mach rong trong luc tai mach chinh de CircuitJS khoi dong dung trinh tu.
 const blankCircuit='$ 1 5e-7 140 40 20 50 5e-10\n';
 resources.then(()=>{canvas.src='falstad/circuitjs.html?running=false&cct='+encodeURIComponent(blankCircuit);}).catch(err=>{byId('loading').textContent=err.message;});
 updateControls();

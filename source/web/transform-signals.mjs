@@ -1,3 +1,5 @@
+// Lay dien ap cac cuon U-V, V-W, W-U tu bo giai CircuitJS.
+// Tich phan theo khung PWM, bien doi Clarke/Park, roi loc trong he dq.
 import {pwmPeriod} from './stm32-runtime.mjs';
 
 export function carrierFrame(time, origin) {
@@ -16,6 +18,8 @@ export function createVoltageMeasurement() {
     frame.areaBeta += (previous.beta + beta) * elapsed / 2;
   }
 
+  // Chia tich phan cho chu ky de lay dien ap trung binh, sau do doi sang dq.
+  // Bo loc chi tiep tuc tu khung truoc khi thu tu khung va chieu con lien tuc.
   function finishFrame(end) {
     if (!frame.completeStart || frame.angle === undefined) return;
     const alpha = frame.areaAlpha / pwmPeriod, beta = frame.areaBeta / pwmPeriod;
@@ -43,7 +47,9 @@ export function createVoltageMeasurement() {
     const origin = uno.carrierOrigin;
     if (origin === undefined || time < origin) return;
     const index = carrierFrame(time, origin);
-    // Use every accepted solver step, including short steps at switching edges.
+    // Lay moi buoc tinh hop le, gom cac buoc ngan tai canh chuyen mach.
+    // Mo hinh tam giac co ba nhanh tuong duong cho bon nhom cuon U/V/W.
+    // So cuon stator va so doi cuc rotor duoc khai bao rieng tren giao dien.
     const u = motor.getVoltage(0) - motor.getVoltage(1);
     const v = motor.getVoltage(2) - motor.getVoltage(3);
     const w = motor.getVoltage(4) - motor.getVoltage(5);
@@ -66,7 +72,7 @@ export function createVoltageMeasurement() {
       frame = {index, start, completeStart: contiguous || time === start, areaAlpha: 0, areaBeta: 0};
       if (contiguous) integrate(alpha, beta, Math.max(0, time - start));
     }
-    // Read the active PWM plan after the start-of-frame status updates.
+    // Doc ke hoach PWM dang phat sau khi trang thai dau khung da cap nhat.
     if (frame.angle === undefined && time >= frame.start + pwmPeriod / 4) {
       frame.angle = uno.electricalAngle;
       frame.hz = uno.hz;

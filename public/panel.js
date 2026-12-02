@@ -1,4 +1,4 @@
-// source/stm32-runtime.mjs
+// source/web/stm32-runtime.mjs
 var clockHz = 17e7;
 var pwmPeriod = 1e-4;
 var deadTime = 4e-6;
@@ -91,7 +91,7 @@ function levelLedTiming(level2) {
   return { onMs, offMs: periodMs - onMs };
 }
 
-// source/frequency-plot.mjs
+// source/web/frequency-plot.mjs
 function drawFrequencyPlot(canvas2, history, elapsed, maxHz) {
   const width = canvas2.clientWidth;
   const height = canvas2.clientHeight;
@@ -158,7 +158,7 @@ function drawFrequencyPlot(canvas2, history, elapsed, maxHz) {
   ctx.lineWidth = 1;
 }
 
-// source/transform-signals.mjs
+// source/web/transform-signals.mjs
 function carrierFrame(time, origin) {
   return Math.floor((time - origin) / pwmPeriod + 1e-9);
 }
@@ -234,7 +234,7 @@ function createVoltageMeasurement() {
   return { reset, sample, read: () => result };
 }
 
-// source/transform-view.mjs
+// source/web/transform-view.mjs
 var fullTurn = 2 * Math.PI;
 var visiblePeriods = 3;
 var timeSpan = visiblePeriods * pwmPeriod;
@@ -447,7 +447,7 @@ function createTransformView(panel) {
   return { draw, reset, recordGates, sampleVoltage: measurement.sample };
 }
 
-// source/panel.mjs
+// source/web/panel.mjs
 var byId = (id) => document.getElementById(id);
 var canvas = byId("circuit");
 var schematic = byId("schematic");

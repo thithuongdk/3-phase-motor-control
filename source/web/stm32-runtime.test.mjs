@@ -1,3 +1,4 @@
+// Test tren Node.js cho mo hinh PWM va quy uoc LED cua web.
 import assert from 'node:assert/strict';
 import {createSTM32, clockHz, deadTime, levelHz, pwmPeriod, levelLedTiming} from './stm32-runtime.mjs';
 
