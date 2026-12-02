@@ -30,6 +30,10 @@ runFor(pwmPeriod * 2);
 assert.equal(timer.gates, 0);
 for (const level of [1, 2, 3, 0, -1, -2, -3, 0, 3, -3, 0]) {
   timer.setLevel(level);
+  if (level === 0) {
+    assert.equal(timer.gates, 0);
+    assert.equal(timer.running, false);
+  }
   runFor(.012);
   assert.equal(timer.hz, levelHz[Math.abs(level)]);
   if (level) assert.equal(timer.forward, level > 0);

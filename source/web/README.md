@@ -2,7 +2,7 @@
 
 Web mô phỏng STM32G431CBU6 trên board WEACT-G431, ba bo gate driver A2415S + HCPL-3120, ba module nửa cầu SEMiX402GB066HDs và động cơ cảm ứng đấu tam giác. Triển khai production tại https://3-phase-motor-control.vercel.app/ qua GitHub và Vercel, phục vụ thư mục `public/`.
 
-Hai nút **Giảm** và **Tăng** đi từng mức, giới hạn ở −3 và +3. Khởi động và reset về 0. Mức âm chạy nghịch, mức dương chạy thuận. Mức 0 giảm tần số về 0 rồi tắt sáu PWM. Chuyển chiều giảm tần số về 0 trước khi phát thứ tự pha đối diện. Rotor giảm tốc theo quán tính.
+Hai nút **Giảm** và **Tăng** đi từng mức, giới hạn ở −3 và +3. Khởi động và reset về 0. Mức âm chạy nghịch, mức dương chạy thuận. Mức 0 tắt sáu PWM ngay. Chuyển chiều giảm tần số về 0 trước khi phát thứ tự pha đối diện. Rotor giảm tốc theo quán tính.
 
 | Mức | Chiều | Tần số điện | RPM đồng bộ với 4 cực |
 | --- | --- | --- | --- |
@@ -24,9 +24,9 @@ Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khở
 
 ## Bộ điều khiển STM32 trên web
 
-`source/web/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 170 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
+`source/web/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 16 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
 
-Board thật đã được nạp firmware hai nút PB0/PB1 và LED C6 báo 7 mức trong `source/stm32/`. Flash được đọc lại và khớp toàn bộ 1032 byte với bản BIN. Web chạy mô hình TIM1 bằng JavaScript trong trình duyệt. Điều khiển motor thật cần firmware PWM và tầng công suất được triển khai riêng.
+Board thật được nạp firmware C++ TIM1 đầy đủ trong `source/stm32/`, với EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. Firmware dùng HSI16 16 MHz, carrier 10 kHz, dead time 4 µs và ba mức 15/30/50 Hz mỗi chiều. Tần số thực thay đổi 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Web chạy mô hình TIM1 bằng JavaScript với ramp nhanh để quan sát mô phỏng.
 
 Mỗi bo gate driver có hai kênh cách ly độc lập. Nguồn lý tưởng A2415S cấp +15 V và COM cho HCPL-3120, COM nối emitter tương ứng. Điện trở đầu vào LED trong mạch STM32 là 180 Ω cho mức logic 3,3 V. Điện trở gate là 8,2 Ω. Bus DC mô phỏng 300 V. Những giá trị linh kiện này thuộc mô hình.
 
@@ -70,7 +70,7 @@ Mức 0 tắt liên tục. Mức nghịch sáng 25% chu kỳ và mức thuận s
 | +2 | 750 ms | 250 ms |
 | +3 | 375 ms | 125 ms |
 
-Đèn trên giao diện phản ánh mức đang chọn theo thời gian thực trình duyệt, độc lập với nhịp bộ giải CircuitJS. Quy ước này dùng LED PC6 có sẵn trên board. Board thật đã được nạp cùng quy ước LED 7 mức bằng firmware trong `source/stm32/`, sử dụng hai nút ngoài PB0/PB1.
+Đèn trên giao diện phản ánh mức đang chọn theo thời gian thực trình duyệt, độc lập với nhịp bộ giải CircuitJS. Quy ước này dùng LED PC6 có sẵn trên board. Board thật đã được nạp cùng quy ước LED 7 mức bằng firmware PWM trong `source/stm32/`, sử dụng hai nút ngoài PB0/PB1 qua EXTI.
 
 ## Chế độ xem
 

@@ -3,7 +3,7 @@
 // Ten nguon names phai khop ExtVoltage trong public/stm32-inverter.circuitjs.
 // Mo hinh chuc nang TIM1 STM32G431, PWM doi xung va hai ngo H/L bo sung nhau.
 // Cac canh timer duoc tao theo thoi gian mo phong trong trinh duyet.
-export const clockHz = 170_000_000;
+export const clockHz = 16_000_000;
 export const pwmPeriod = .0001;
 export const deadTime = .000004;
 export const logicVoltage = 3.3;
@@ -39,7 +39,7 @@ export function createSTM32() {
     const modulation = .9 * hz / 50;
     const start = index * pwmPeriod;
     const add = (time, bit, on) => events.push({cycle: Math.round((start + time) * clockHz), bit, on});
-    // Moi nhanh co cap bit H/L. Lich canh dung tick clock 170 MHz.
+    // Moi nhanh co cap bit H/L. Lich canh dung tick clock 16 MHz.
     // Nguon dien ap trong CircuitJS nhan 3.3 V khi bit tuong ung la 1.
     phase.forEach((value, index) => {
       const duty = .5 + modulation * (value + common) / 2;
@@ -82,6 +82,13 @@ export function createSTM32() {
     setLevel(value) {
       if (!Number.isInteger(value) || value < -3 || value > 3) throw new Error('Invalid speed level');
       level = value;
+      // Lenh 0 tat ngay nhu firmware. Ramp nhanh cua web dung cho demo.
+      if (level === 0) {
+        hz = 0;
+        gates = 0;
+        events = [];
+        eventIndex = 0;
+      }
     },
     advance
   };

@@ -11,7 +11,7 @@ FLAGS += -Wall -Wextra -Werror
 all: $(TARGET).bin $(TARGET).hex
 
 # Ten file phat hanh duoc giu co dinh cho cac link tai tren web.
-$(TARGET).elf: main.cpp blink.h startup.S stm32g431cb.ld Makefile
+$(TARGET).elf: main.cpp blink.h pwm.h tim1.h button_irq.h startup.S stm32g431cb.ld Makefile
 	mkdir -p $(OUTPUT)
 	$(CROSS_COMPILE)g++ $(FLAGS) -nostdlib -Wl,--gc-sections,-z,noexecstack -T stm32g431cb.ld main.cpp startup.S -o $@
 	$(CROSS_COMPILE)size $@
@@ -26,7 +26,9 @@ $(TARGET).hex: $(TARGET).elf
 test:
 	$(CXX) -std=c++17 -Wall -Wextra -Werror test_blink.cpp -o /tmp/weact-g431-test
 	/tmp/weact-g431-test
-	rm -f /tmp/weact-g431-test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror test_pwm.cpp -o /tmp/weact-g431-pwm-test
+	/tmp/weact-g431-pwm-test
+	rm -f /tmp/weact-g431-test /tmp/weact-g431-pwm-test
 
 # Chi xoa cac san pham build cua firmware trong OUTPUT.
 clean:

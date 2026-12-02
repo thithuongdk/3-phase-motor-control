@@ -122,7 +122,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div class="values" aria-live="polite"><span>Tần số điện của khung PWM<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
 </section>
 <section class="led-panel" aria-labelledby="level-led-title"><h2 id="level-led-title">LED C6 · Báo mức tốc độ</h2><div class="led-readout"><span id="level-led" class="level-led" role="img" aria-label="LED C6 đang tắt"></span><strong id="level-led-state">Tắt · mức 0</strong><span id="level-led-timing">Mức 0 · đèn tắt</span></div><details><summary>Thời gian sáng/tắt của 7 mức</summary><div class="board-table-wrap"><table class="board-table"><thead><tr><th scope="col">Mức</th><th scope="col">Sáng</th><th scope="col">Tắt</th><th scope="col">Chu kỳ</th></tr></thead><tbody><tr><td>-3</td><td>125 ms</td><td>375 ms</td><td>500 ms</td></tr><tr><td>-2</td><td>250 ms</td><td>750 ms</td><td>1000 ms</td></tr><tr><td>-1</td><td>500 ms</td><td>1500 ms</td><td>2000 ms</td></tr><tr><td>0</td><td>—</td><td>Liên tục</td><td>—</td></tr><tr><td>1</td><td>1500 ms</td><td>500 ms</td><td>2000 ms</td></tr><tr><td>2</td><td>750 ms</td><td>250 ms</td><td>1000 ms</td></tr><tr><td>3</td><td>375 ms</td><td>125 ms</td><td>500 ms</td></tr></tbody></table></div><p>LED trên web hiển thị mức đang chọn theo thời gian thực của trình duyệt. Mức 0 tắt liên tục. PC6 xuất 3,3 V khi LED sáng và 0 V khi LED tắt. C13 nối nút KEY trên board.</p></details></section>
-<p class="help">Mô hình chức năng STM32G431 TIM1 trong trình duyệt. Hai nút đi từng mức từ −3 đến +3 qua 0. Các mức 1/2/3 dùng 15/30/50 Hz. PWM giảm về 0 trước khi đảo chiều.</p>
+<p class="help">Mô hình chức năng STM32G431 TIM1 trong trình duyệt. Hai nút đi từng mức từ −3 đến +3 qua 0. Các mức 1/2/3 dùng 15/30/50 Hz. Mức 0 tắt PWM ngay. Khi đảo chiều trực tiếp, PWM giảm về 0 trước.</p>
 <p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
 <p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
 <div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Chế độ xem mô phỏng">
@@ -202,7 +202,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
 <p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
 <p>Tốc độ đồng bộ n<sub>s</sub> = 120 × f / số cực (RPM). Với 4 cực, ba mức 15/30/50 Hz tương ứng 450/900/1.500 RPM, cho cả chiều thuận và nghịch.</p>
-<p>Mức 0 giảm tần số về 0 rồi tắt cả sáu PWM. Rotor tiếp tục giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn, với tham số điện hiện có.</p>
+<p>Mức 0 tắt cả sáu PWM ngay. Rotor tiếp tục giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn, với tham số điện hiện có.</p>
 </details>
 </aside>
 </div>
@@ -218,8 +218,10 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
 <div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
 </dl>
+<p>Web dùng ramp nhanh để quan sát mô phỏng. Firmware trên board dùng 10 Hz/s và khoảng nghỉ đảo chiều 200 ms.</p>
 <p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
 </section>
+<p class="help"><a href="STM32Blink/weact-g431-blink.bin" download>Firmware STM32 BIN</a> · <a href="STM32Blink/weact-g431-blink.hex" download>Firmware STM32 HEX</a> · <a href="STM32Blink/weact-g431-blink.elf" download>ELF debug</a></p>
 <p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a></p>
 <section class="board-map" id="stm32-pinmap" aria-labelledby="stm32-pinmap-title">
 <h2 id="stm32-pinmap-title">Map chân WeAct STM32G431CBU6 · QFN48</h2>
@@ -233,12 +235,12 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <tr><td>VL · PWM pha V dưới</td><td>PB14 · B14</td><td>P1.7 · chân chip 27</td><td>Ra · TIM1_CH2N · AF6</td><td>PWM L bo driver V</td></tr>
 <tr><td>WH · PWM pha W trên</td><td>PA10 · A10</td><td>P1.12 · chân chip 32</td><td>Ra · TIM1_CH3 · AF6</td><td>PWM H bo driver W</td></tr>
 <tr><td>WL · PWM pha W dưới</td><td>PB15 · B15</td><td>P1.8 · chân chip 28</td><td>Ra · TIM1_CH3N · AF4</td><td>PWM L bo driver W</td></tr>
-<tr><td>Tăng mức</td><td>PB0 · B0</td><td>P2.9 · chân chip 17</td><td>Vào · GPIO pull-up</td><td>Một chân nút Tăng. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
-<tr><td>Giảm mức</td><td>PB1 · B1</td><td>P2.10 · chân chip 18</td><td>Vào · GPIO pull-up</td><td>Một chân nút Giảm. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
+<tr><td>Tăng mức</td><td>PB0 · B0</td><td>P2.9 · chân chip 17</td><td>Vào · GPIO pull-up · EXTI0</td><td>Một chân nút Tăng. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
+<tr><td>Giảm mức</td><td>PB1 · B1</td><td>P2.10 · chân chip 18</td><td>Vào · GPIO pull-up · EXTI1</td><td>Một chân nút Giảm. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
 <tr><td>LED báo 7 mức</td><td>PC6 · C6</td><td>P1.9 · chân chip 29</td><td>Ra · GPIO push-pull</td><td>LED xanh có sẵn trên board, sáng ở mức cao. Xem bảng thời gian LED C6 phía trên.</td></tr>
 <tr><td>COM logic</td><td>GND</td><td>P1.3/P1.4 hoặc P2.3/P2.4</td><td>Mốc 0 V</td><td>COM đầu PWM của cả ba bo driver và GND của hai nút.</td></tr></tbody></table></div>
 <p class="connection-note">Sáu ngõ PWM dùng logic 0–3,3 V, tác động mức cao, đóng cắt 10 kHz và dead time 4 µs giữa H/L cùng pha. Chữ N trong CHxN chỉ kênh bù của timer. Mức 0 tắt cả sáu ngõ sau khi giảm tần số về 0.</p>
-<p>Hai nút Tăng/Giảm là nút nhấn thường hở lắp ngoài. Khi nhả, pull-up giữ PB0/PB1 ở 3,3 V. Khi nhấn, nút nối chân vào xuống GND. Thiết kế firmware dùng chống dội và mỗi lần nhấn đổi một mức trong −3…0…+3.</p>
+<p>Hai nút Tăng/Giảm là nút nhấn thường hở lắp ngoài. Khi nhả, pull-up giữ PB0/PB1 ở 3,3 V. Khi nhấn, nút nối chân vào xuống GND. Firmware bắt cạnh nhấn/thả bằng ngắt EXTI0/EXTI1, chống dội 30 ms và mỗi lần nhấn đổi một mức trong −3…0…+3.</p>
 <p>UH/UL, VH/VL, WH/WL đi vào đầu PWM H/L của bo driver. Trên mỗi kênh, PWM đi qua điện trở đầu vào đến anode (chân 2) HCPL-3120, COM logic nối cathode (chân 3). Ngõ VO (chân 6/7) đi qua điện trở gate đến G của IGBT. VEE (chân 5) và COM nguồn cách ly của kênh nối emitter E tương ứng. Ba đầu công suất U/V/W của module nối ba pha motor.</p>
 <p class="connection-note">GND của STM32 là COM phía đầu vào PWM. Phía gate dùng mốc emitter riêng cho từng kênh cách ly. Bus DC 300 V thuộc tầng công suất. Nguồn A2415S trong mô hình dùng đầu vào 24 V riêng.</p>
 <h3>Nguồn, nút trên board và nạp/debug</h3>
@@ -286,13 +288,13 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <tr><td>21 / 22</td><td><code>C14</code> · PC14<small>LSE / SB1</small></td><td><code>C15</code> · PC15<small>LSE / SB2</small></td></tr>
 <tr><td>23 / 24</td><td><code>VB</code> · VB<small>Nguồn / tham chiếu</small></td><td><code>C13</code> · PC13<small>KEY</small></td></tr></tbody></table></div></div>
 <p>PC14/PC15 dùng thạch anh LSE 32,768 kHz, đường ra header phụ thuộc SB1/SB2. PA9/PA10 được phân công PWM, cần giữ đường USB-C UCPD qua SB3/SB5 ở trạng thái mặc định hở để dùng hai chân này độc lập. Thạch anh HSE 8 MHz dùng PF0/PF1 trên board.</p>
-<p>Pin motor và hai nút ngoài là phân công cho thiết kế mô phỏng hiện tại. Board thật đã được nạp firmware hai nút PB0/PB1 và LED C6 báo 7 mức. Thông tin GPIO, chân chip và connector được đối chiếu với sơ đồ QFN48 V1.0 và datasheet STM32G431.</p>
+<p>Sáu chân PWM và hai nút ngoài được dùng trong firmware và mô hình web. Board thật đã được nạp firmware C++ phát sáu PWM TIM1, nhận hai nút PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Thông tin GPIO, chân chip và connector được đối chiếu với sơ đồ QFN48 V1.0 và datasheet STM32G431.</p>
 <p><a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Hardware/QFN48/WeAct-STM32G431CxUxCoreBoard_V10_SchDoc.pdf">Sơ đồ WeAct QFN48 V1.0</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Doc/STM32G431xB_DS12589.pdf">Datasheet ST DS12589, bảng 12–13</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Images/0.png">Ảnh board từ WeAct Studio</a></p>
 </section>
 <details class="component-guide" id="component-guide" open>
 <summary>STM32 và linh kiện công suất</summary>
 <p>Tra GPIO, chân giắc, alternate function và dây nối trong <a href="#stm32-pinmap">bảng map chân WeAct STM32G431CBU6</a>.</p>
-<p>Board thật đã được nạp firmware hai nút PB0/PB1 và LED C6 báo 7 mức. Trang web mô phỏng bộ điều khiển và mạch công suất. Bản firmware LED xử lý hai nút và LED C6. Kết nối motor thật cần firmware điều khiển TIM1 cùng tầng driver phù hợp.</p>
+<p>Board thật đã được nạp firmware C++ phát sáu PWM TIM1, nhận hai nút PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Trang web mô phỏng bộ điều khiển và mạch công suất. TIM1 chạy HSI16 16 MHz, PWM đối xứng 10 kHz, dead time 4 µs. Ba mức mỗi chiều là 15/30/50 Hz. Tần số thực tăng/giảm 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Mức 0 tắt ngay cả sáu ngõ. LED báo mức được chọn trong khi tần số đang chuyển dần. Tầng driver nối theo bảng chân ở trên.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>

@@ -10,10 +10,14 @@ Web production tai https://3-phase-motor-control.vercel.app/.
 source/
   stm32/                     Firmware C++17 cho board that
     main.cpp                 Khoi tao clock, GPIO, SysTick va vong lap chinh
-    blink.h                  Hai nut, 7 muc va quy uoc LED
+    blink.h                  Chong doi hai nut, 7 muc va LED
+    button_irq.h             Route PB0/PB1 vao EXTI0/EXTI1
+    pwm.h                    V/f SVPWM, ramp va dao chieu
+    tim1.h                   Cau hinh TIM1 va sau chan AF
     startup.S                Vector ngat va khoi tao RAM
     stm32g431cb.ld            Bo tri Flash/RAM
-    test_blink.cpp           Test logic tren PC
+    test_blink.cpp           Test nut va LED tren PC
+    test_pwm.cpp             Test PWM va route thanh ghi
     Makefile                 Build BIN, HEX, ELF
     README.md                Dau day, build va nap
   web/                       Ma giao dien va mo hinh PWM trong trinh duyet
@@ -39,9 +43,15 @@ vercel.json                  Cau hinh phuc vu public/
 
 ## Firmware tren board
 
-Firmware hien tai doc hai nut ngoai va phat mau LED PC6 cho 7 muc -3..+3. Khoi dong o muc 0, LED tat. Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Moi lan nhan doi mot muc, chong doi 30 ms, gioi han tai -3 va +3.
+Firmware C++ dung TIM1 phat PWM doi xung 10 kHz, dead time 4 us tren PA8/PA9/PA10 va PB13/PB14/PB15. HSI16 cap clock 16 MHz cho CPU va timer. PB15 dung AF4, nam chan PWM con lai dung AF6.
 
-LED nghich sang 25% chu ky, LED thuan sang 75% chu ky. Do lon 1/2/3 dung chu ky 2000/1000/500 ms. Khoi GPIO duoc ghi chu chi tiet trong `main.cpp`. Web co mo hinh PWM TIM1 cho tang cong suat va motor, chay trong trinh duyet.
+Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -3..+3. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
+
+Muc -3/-2/-1 phat 50/30/15 Hz nghich, +1/+2/+3 phat 15/30/50 Hz thuan. Tan so chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
+
+LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Do lon 1/2/3 dung chu ky 2000/1000/500 ms. LED co the bao muc moi trong khi tan so PWM van dang chuyen dan.
+
+Web mo phong cung cac chan, muc va dead time, dung ramp nhanh de quan sat bo giai. Firmware vat ly dung ramp 10 Hz/s va khoang nghi 200 ms. File BIN/HEX/ELF hien tai la ban PWM day du.
 
 Xem [huong dan firmware va map chan](source/stm32/README.md) va [huong dan web](source/web/README.md).
 

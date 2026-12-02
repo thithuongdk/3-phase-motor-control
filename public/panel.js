@@ -1,5 +1,5 @@
 // source/web/stm32-runtime.mjs
-var clockHz = 17e7;
+var clockHz = 16e6;
 var pwmPeriod = 1e-4;
 var deadTime = 4e-6;
 var logicVoltage = 3.3;
@@ -79,6 +79,12 @@ function createSTM32() {
     setLevel(value) {
       if (!Number.isInteger(value) || value < -3 || value > 3) throw new Error("Invalid speed level");
       level2 = value;
+      if (level2 === 0) {
+        hz = 0;
+        gates = 0;
+        events = [];
+        eventIndex = 0;
+      }
     },
     advance
   };

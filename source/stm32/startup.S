@@ -1,7 +1,7 @@
 /* Khoi dong Cortex-M4 sau reset hoac ROM DFU chuyen vao ung dung.
  * Bang vector dau Flash cung cap stack ban dau va dia chi cac ham ngat.
  * Reset_Handler copy .data tu Flash sang RAM, xoa .bss roi goi main C++.
- * Firmware chi dung SysTick. Cac vector con lai vao Default_Handler.
+ * SysTick doc nut/LED, TIM1 update tinh duty. Ngoai le khac vao Fault_Handler.
  */
 .syntax unified
 .cpu cortex-m4
@@ -18,8 +18,17 @@ vector_table:
     .word Default_Handler
     .endr
     .word SysTick_Handler
-    /* Du cho vector ngat ngoai vi cua STM32G431. */
-    .rept 102
+    /* IRQ 6/7 la EXTI0/1. IRQ 25 la TIM1_UP_TIM16 theo stm32g431xx.h. */
+    .rept 6
+    .word Default_Handler
+    .endr
+    .word EXTI0_IRQHandler
+    .word EXTI1_IRQHandler
+    .rept 17
+    .word Default_Handler
+    .endr
+    .word TIM1_UP_TIM16_IRQHandler
+    .rept 76
     .word Default_Handler
     .endr
 
@@ -61,7 +70,7 @@ Reset_Handler:
 .type Default_Handler,%function
 .thumb_func
 Default_Handler:
-    /* Dung tai day de co the debug neu xay ra ngat chua xu ly. */
-    b .
+    /* Tat PWM va giu CPU dung de cho RESET khi co ngoai le. */
+    b Fault_Handler
 .size Default_Handler, .-Default_Handler
 .section .note.GNU-stack,"",%progbits

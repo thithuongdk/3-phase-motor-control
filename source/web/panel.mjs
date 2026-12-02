@@ -1,5 +1,5 @@
 // Diem vao giao dien web. Noi hai nut, LED va so lieu rotor voi API CircuitJS.
-// clockHz trong mo hinh PWM la 170 MHz. Firmware LED phan cung dung HSI16.
+// Mo hinh PWM va firmware dung clock timer HSI16 16 MHz.
 import {createSTM32,clockHz,names,logicVoltage,levelHz,levelLedTiming} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';

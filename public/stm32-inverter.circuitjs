@@ -146,8 +146,8 @@
     <ext nm="WH PA10" nd="5" ps="10" sd="3"/>
     <ext nm="WL PB15" nd="6" ps="11" sd="3"/>
     <x x="80 56 140 56" f="4" si="24" te="WEACT-G431 | STM32G431CBU6 / TIM1"/>
-    <x x="80 90 140 90" f="4" si="16" te="Tăng PB0 (P2.9) / Giảm PB1 (P2.10) / nhấn nối GND"/>
-    <x x="80 116 140 116" f="4" si="14" te="TIM1 phát 6 xung SVPWM. Tần số đóng cắt 10 kHz."/>
+    <x x="80 90 140 90" f="4" si="16" te="EXTI0: Tăng PB0 (P2.9) / EXTI1: Giảm PB1 (P2.10), nhấn nối GND"/>
+    <x x="80 116 140 116" f="4" si="14" te="TIM1 HSI16, PWM 10 kHz, dead time 4 us. Ramp phần cứng 10 Hz/s."/>
     <ExtVoltage x="168 144 120 144" nn="1" wf="1" fr="10000" maxv="3.3" nm="PA8_UH"/>
     <ln x="168 144 232 144" te="UH"/>
     <ExtVoltage x="168 240 120 240" nn="2" wf="1" fr="10000" maxv="3.3" nm="PB13_UL"/>
@@ -167,7 +167,7 @@
     <x x="80 426 140 426" f="4" si="15" te="Nghịch: sáng 25% / thuận: sáng 75%. Chu kỳ 2 s, 1 s, 0.5 s. Mức 0: tắt."/>
     <x x="80 464 140 464" f="4" si="15" te="GND: COM đầu PWM. USB-C: nguồn 5 V, PA11 D- / PA12 D+."/>
     <x x="80 490 140 490" f="4" si="15" te="SWD: PA13 DIO / PA14 CLK / 3V3 / GND. NRST: RESET."/>
-    <x x="80 516 140 516" f="4" si="15" te="PB8: BOOT0. PC13: KEY (nhấn mức cao). Hai nút tốc độ dùng pull-up."/>
+    <x x="80 516 140 516" f="4" si="15" te="PB8: BOOT0. PC13: KEY. PB0/PB1 dùng EXTI hai cạnh, chống dội 30 ms."/>
   </ccm>
   <ccm nm="Gate driver" f="1" sx="10" sy="4">
     <ext nm="PWM H" nd="1" ps="0" sd="2"/>
