@@ -53,7 +53,7 @@
     <x x="596 201 656 201" f="4" si="17" te="Điện trở gate" co="#86efac"/>
     <x x="872 192 932 192" f="4" si="18" te="A2415S" co="#c4b5fd"/>
     <x x="872 216 932 216" f="4" si="15" te="2 W" co="#c4b5fd"/>
-    <x x="956 219 1016 219" f="4" si="14" te="Đầu ra cách ly"/>
+    <x x="956 219 1016 219" f="4" si="14" te="24 V vào / 15 V cách ly"/>
     <x x="398 166 458 166" f="4" si="15" te="8 VCC (+15 V)" co="#c4b5fd"/>
     <x x="968 253 1028 253" f="4" si="15" te="+Vo" co="#c4b5fd"/>
     <x x="968 361 1028 361" f="4" si="15" te="COM" co="#c4b5fd"/>
@@ -178,7 +178,7 @@
     <ext nm="GL" nd="6" ps="2" sd="3"/>
     <ext nm="EL" nd="7" ps="3" sd="3"/>
     <x x="60 52 120 52" f="4" si="24" te="Hai kênh gate cách ly"/>
-    <x x="60 78 120 78" f="4" si="15" te="Chung COM ở đầu PWM. Mỗi kênh có A2415S và mốc emitter riêng."/>
+    <x x="60 78 120 78" f="4" si="15" te="Nguồn vào 24 V. Mỗi A2415S cấp 15 V cách ly, COM nối emitter riêng."/>
     <x x="60 104 120 104" f="4" si="16" te="High side"/>
     <cc x="136 132 232 132" nn="1 3 4 5" f="2" mo="A2415S + HCPL-3120"/>
     <ln x="136 132 88 132" te="H"/>
@@ -219,7 +219,7 @@
   <x x="60 75 120 75" f="4" si="24" te="WEACT-G431" co="#7dd3fc"/>
   <x x="60 103 120 103" f="4" si="15" te="SVPWM 10 kHz / 0-3.3 V" co="#7dd3fc"/>
   <x x="366 75 426 75" f="4" si="24" te="Gate drivers U / V / W" co="#c4b5fd"/>
-  <x x="366 103 426 103" f="4" si="15" te="2 kênh A2415S + HCPL-3120 mỗi bo" co="#c4b5fd"/>
+  <x x="366 103 426 103" f="4" si="15" te="24 V → DC/DC cách ly → 15 V / 2 kênh" co="#c4b5fd"/>
   <x x="767 75 827 75" f="4" si="24" te="IGBT half-bridge modules" co="#fdba74"/>
   <x x="767 103 827 103" f="4" si="15" te="SEMiX402GB066HDs / 300 V DC" co="#fdba74"/>
   <x x="1181 75 1241 75" f="4" si="24" te="3-phase motor" co="#86efac"/>

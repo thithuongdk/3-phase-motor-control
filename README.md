@@ -1,5 +1,7 @@
 # WeAct STM32G431CBU6
 
+Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Web hiển thị hai đường nguồn trong mục Nguồn cấp.
+
 Project gom firmware C++ cho board WeAct QFN48, web mo phong motor ba pha va cac file de nap qua USB DFU.
 
 Web production tai https://3-phase-motor-control.vercel.app/.
