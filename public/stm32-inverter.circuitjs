@@ -168,6 +168,9 @@
     <x x="80 464 140 464" f="4" si="15" te="GND: COM đầu PWM. USB-C: nguồn 5 V, PA11 D- / PA12 D+."/>
     <x x="80 490 140 490" f="4" si="15" te="SWD: PA13 DIO / PA14 CLK / 3V3 / GND. NRST: RESET."/>
     <x x="80 516 140 516" f="4" si="15" te="PB8: BOOT0. PC13: KEY. PB0/PB1 dùng EXTI hai cạnh, chống dội 30 ms."/>
+    <x x="80 552 140 552" f="4" si="16" te="Nguồn vào board: 5 VDC qua USB-C hoặc VCC." co="#7dd3fc"/>
+    <x x="80 578 140 578" f="4" si="15" te="Ổn áp trên board: 5 V → 3,3 V nuôi STM32G431CBU6."/>
+    <x x="80 604 140 604" f="4" si="15" te="GPIO/PWM: 0–3,3 V. Chân 3V3 thuộc đường nguồn 3,3 V."/>
   </ccm>
   <ccm nm="Gate driver" f="1" sx="10" sy="4">
     <ext nm="PWM H" nd="1" ps="0" sd="2"/>
