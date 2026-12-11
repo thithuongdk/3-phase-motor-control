@@ -1,6 +1,6 @@
 # WeAct STM32G431CBU6
 
-Mô hình web có thêm chế độ **Biến trở PA0**. Chọn chế độ này, bấm **Chạy** và kéo thanh **Biến trở PA0** trong CircuitJS để đặt 0–50 Hz từ điện áp 0–3,3 V qua mạng lọc 1 kΩ / 100 nF. Có lựa chọn chiều quay và nút Dừng.
+Mô hình web dùng biến trở PA0 để chọn nấc tần số điện và chiều quay. Vùng 1,32–1,98 V dừng (20% hành trình), phía dưới chọn nghịch và phía trên chọn thuận. Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200…1.000 Hz. Bấm Chạy để cho phép phát xung và Dừng để ngắt. Trên 50 Hz, mô hình giữ biên độ điện áp ở mức cơ sở. Firmware phần cứng vẫn dùng hai nút như mô tả trong source/stm32/.
 
 Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Chú thích nguồn STM32 nằm trong sơ đồ con WEACT-G431, mở bằng cách bấm đúp board trong mạch. Chú thích 24 V → 15 V nằm trong các khối driver.
 

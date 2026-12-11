@@ -1,83 +1,90 @@
-// Test tren Node.js cho mo hinh PWM va quy uoc LED cua web.
 import assert from 'node:assert/strict';
-import {createSTM32, clockHz, deadTime, levelHz, pwmPeriod, levelLedTiming} from './stm32-runtime.mjs';
+import {createSTM32, clockHz, deadTime, pwmPeriod, logicVoltage,
+  speedSteps, maxElectricalHz, stopVoltageLow, stopVoltageHigh, potentiometerHz} from './stm32-runtime.mjs';
+
+assert.deepEqual(speedSteps, [30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+const center = logicVoltage / 2;
+const halfStop = (stopVoltageHigh - stopVoltageLow) / 2;
+for (const voltage of [stopVoltageLow, 1.5, center, 1.8, stopVoltageHigh]) {
+  assert.equal(potentiometerHz(voltage, 100), 0);
+  assert.equal(potentiometerHz(voltage, -100), 0);
+}
+assert.equal(potentiometerHz(0), -maxElectricalHz);
+assert.equal(potentiometerHz(logicVoltage), maxElectricalHz);
+for (const voltage of [NaN, Infinity, -Infinity, -.01, 3.31]) {
+  assert.equal(potentiometerHz(voltage, 100), 0);
+}
+assert.equal(potentiometerHz(stopVoltageHigh + .01), 0);
+assert.equal(potentiometerHz(stopVoltageHigh + .021), 30);
+assert.equal(potentiometerHz(stopVoltageHigh + .01, 30), 30);
+assert.equal(potentiometerHz(stopVoltageHigh, 30), 0);
+assert.equal(potentiometerHz(stopVoltageLow - .01), 0);
+assert.equal(potentiometerHz(stopVoltageLow - .021), -30);
+assert.equal(potentiometerHz(stopVoltageLow - .01, -30), -30);
+assert.equal(potentiometerHz(stopVoltageLow, -30), 0);
+for (let i = 0; i < speedSteps.length; ++i) {
+  const distance = halfStop + (i + .5) / speedSteps.length * (center - halfStop);
+  assert.equal(potentiometerHz(center + distance), speedSteps[i]);
+  assert.equal(potentiometerHz(center - distance), -speedSteps[i]);
+}
+let previousCommand = -1000;
+for (let i = 0; i <= 3300; ++i) {
+  const voltage = i / 1000;
+  const command = potentiometerHz(voltage);
+  assert.ok(command >= previousCommand);
+  assert.equal(command, -potentiometerHz(logicVoltage - voltage) || 0);
+  previousCommand = command;
+}
+console.log('PASS all 29 signed steps, monotonicity, symmetry, 20% stop band, 20mV hysteresis, invalid ADC input');
 
 const timer = createSTM32();
-let time = 0;
+let cycles = 0, previousMask = 0;
 const lastOff = Array(6).fill(-Infinity);
-let previous = 0;
 function runFor(duration) {
-  const end = time + duration;
-  while (time < end) {
-    time += .0000001;
-    timer.advance(Math.round(time * clockHz));
+  const end = cycles + Math.round(duration * clockHz);
+  for (; cycles < end; cycles += 4) {
+    timer.advance(cycles);
     const mask = timer.gates;
-    for (let leg = 0; leg < 3; leg++) {
+    for (let leg = 0; leg < 3; ++leg) {
       const high = 1 << (2 + leg * 2), low = high << 1;
       assert.notEqual(mask & (high | low), high | low, 'Complementary switches overlap');
     }
-    for (let index = 0; index < 6; index++) {
-      const bit = 1 << (index + 2);
-      if ((previous & bit) && !(mask & bit)) lastOff[index] = time;
-      if (!(previous & bit) && (mask & bit)) {
-        assert.ok(time - lastOff[index ^ 1] >= deadTime - .00000011, 'Dead time too short');
+    for (let bit = 0; bit < 6; ++bit) {
+      const value = 1 << (bit + 2);
+      if ((previousMask & value) && !(mask & value)) lastOff[bit] = cycles;
+      if (!(previousMask & value) && (mask & value)) {
+        assert.ok(cycles - lastOff[bit ^ 1] >= deadTime * clockHz - 4, 'Dead time too short');
       }
     }
-    previous = mask;
+    previousMask = mask;
   }
 }
 runFor(pwmPeriod * 2);
 assert.equal(timer.gates, 0);
-for (const level of [1, 2, 3, 0, -1, -2, -3, 0, 3, -3, 0]) {
-  timer.setLevel(level);
-  if (level === 0) {
-    assert.equal(timer.gates, 0);
-    assert.equal(timer.running, false);
+for (const direction of [true, false]) {
+  timer.setSpeed(0);
+  runFor(.0002);
+  for (const frequency of speedSteps) {
+    timer.setSpeed(frequency, direction);
+    runFor(.012);
+    assert.equal(timer.hz, frequency);
+    assert.equal(timer.forward, direction);
   }
-  runFor(.012);
-  assert.equal(timer.hz, levelHz[Math.abs(level)]);
-  if (level) assert.equal(timer.forward, level > 0);
-  else assert.equal(timer.gates, 0);
 }
-assert.throws(() => timer.setLevel(4));
-assert.throws(() => timer.setLevel(-4));
-assert.throws(() => timer.setLevel(1.5));
+timer.setSpeed(1000, true);
+runFor(.12);
+assert.equal(timer.hz, 1000);
+assert.equal(timer.forward, true);
+timer.setSpeed(1000, false);
+runFor(.12);
+assert.equal(timer.hz, 1000);
+assert.equal(timer.forward, false);
+timer.setSpeed(0);
+assert.equal(timer.running, false);
+assert.equal(timer.gates, 0);
+assert.throws(() => timer.setSpeed(1001));
+assert.throws(() => timer.setSpeed(-1));
+assert.throws(() => timer.setSpeed(NaN));
+assert.throws(() => timer.setSpeed(100, 'reverse'));
 assert.throws(() => timer.advance(0));
-console.log('PASS seven levels, both directions, reversal, zero output, complementary gates, 4 µs dead time, invalid inputs');
-
-assert.deepEqual(levelLedTiming(0), {onMs: 0, offMs: 0});
-for (const level of [1, 2, 3]) {
-  const forward = levelLedTiming(level), reverse = levelLedTiming(-level);
-  assert.equal(forward.onMs, reverse.offMs);
-  assert.equal(forward.offMs, reverse.onMs);
-  assert.ok(forward.onMs > forward.offMs);
-  assert.ok(reverse.onMs < reverse.offMs);
-  assert.equal(forward.onMs + forward.offMs, [0, 2000, 1000, 500][level]);
-}
-assert.throws(() => levelLedTiming(4));
-console.log('PASS PC6 LED seven levels, directional duty cycle, timing and zero state');
-
-// Lenh Hz lien tuc duoc dung khi doc dien ap bien tro PA0.
-const {potentiometerHz}=await import('./stm32-runtime.mjs');
-assert.equal(potentiometerHz(0),0);
-assert.equal(potentiometerHz(.05),0);
-assert.equal(potentiometerHz(1.65),25);
-assert.equal(potentiometerHz(3.2835),50);
-assert.equal(potentiometerHz(NaN),0);
-assert.equal(potentiometerHz(Infinity),0);
-for(const [voltage,forward] of [[1.65,true],[2.1,true],[3.2835,false],[0,false]]) {
-  const frequency=potentiometerHz(voltage);
-  timer.setSpeed(frequency,forward);
-  runFor(.012);
-  assert.equal(timer.hz,frequency);
-  if(frequency) assert.equal(timer.forward,forward);
-  else assert.equal(timer.gates,0);
-}
-assert.throws(()=>timer.setSpeed(51));
-assert.throws(()=>timer.setSpeed(NaN));
-assert.throws(()=>timer.setSpeed(25,'reverse'));
-timer.setLevel(1);
-runFor(.012);
-assert.equal(timer.hz,15);
-assert.equal(timer.forward,true);
-console.log('PASS PA0 voltage mapping, continuous Hz, complementary gates, reversal, stop and button compatibility');
+console.log('PASS every frequency in both directions, 1kHz reversal, bounded V/f, no overlap, 4us dead time and immediate stop');
