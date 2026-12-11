@@ -56,3 +56,28 @@ for (const level of [1, 2, 3]) {
 }
 assert.throws(() => levelLedTiming(4));
 console.log('PASS PC6 LED seven levels, directional duty cycle, timing and zero state');
+
+// Lenh Hz lien tuc duoc dung khi doc dien ap bien tro PA0.
+const {potentiometerHz}=await import('./stm32-runtime.mjs');
+assert.equal(potentiometerHz(0),0);
+assert.equal(potentiometerHz(.05),0);
+assert.equal(potentiometerHz(1.65),25);
+assert.equal(potentiometerHz(3.2835),50);
+assert.equal(potentiometerHz(NaN),0);
+assert.equal(potentiometerHz(Infinity),0);
+for(const [voltage,forward] of [[1.65,true],[2.1,true],[3.2835,false],[0,false]]) {
+  const frequency=potentiometerHz(voltage);
+  timer.setSpeed(frequency,forward);
+  runFor(.012);
+  assert.equal(timer.hz,frequency);
+  if(frequency) assert.equal(timer.forward,forward);
+  else assert.equal(timer.gates,0);
+}
+assert.throws(()=>timer.setSpeed(51));
+assert.throws(()=>timer.setSpeed(NaN));
+assert.throws(()=>timer.setSpeed(25,'reverse'));
+timer.setLevel(1);
+runFor(.012);
+assert.equal(timer.hz,15);
+assert.equal(timer.forward,true);
+console.log('PASS PA0 voltage mapping, continuous Hz, complementary gates, reversal, stop and button compatibility');

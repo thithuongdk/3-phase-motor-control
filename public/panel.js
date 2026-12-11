@@ -7,15 +7,15 @@ var names = ["PA8_UH", "PB13_UL", "PA9_VH", "PB14_VL", "PA10_WH", "PB15_WL"];
 var levelHz = [0, 15, 30, 50];
 var turn = 2 * Math.PI;
 function createSTM32() {
-  let cycles = 0, level2 = 0, hz = 0, angle = 0, forward = true;
+  let cycles = 0, requestedHz = 0, requestedForward = true, hz = 0, angle = 0, forward = true;
   let frameIndex = -1, gates = 0, events = [], eventIndex = 0;
   function planFrame(index) {
-    const desiredForward = level2 >= 0;
-    const target = desiredForward === forward ? levelHz[Math.abs(level2)] : 0;
+    const desiredForward2 = requestedForward;
+    const target = desiredForward2 === forward ? requestedHz : 0;
     hz += Math.max(-1.8, Math.min(1.8, target - hz));
     if (hz < 1e-9) {
       hz = 0;
-      forward = desiredForward;
+      forward = desiredForward2;
     }
     angle = (angle + (forward ? 1 : -1) * turn * hz * pwmPeriod + turn) % turn;
     events = [];
@@ -54,6 +54,19 @@ function createSTM32() {
     }
     cycles = target;
   }
+  function setSpeed(frequency, direction = true) {
+    if (!Number.isFinite(frequency) || frequency < 0 || frequency > 50 || typeof direction !== "boolean") {
+      throw new Error("Invalid speed command");
+    }
+    requestedHz = frequency;
+    requestedForward = direction;
+    if (frequency === 0) {
+      hz = 0;
+      gates = 0;
+      events = [];
+      eventIndex = 0;
+    }
+  }
   return {
     get cycles() {
       return cycles;
@@ -78,14 +91,9 @@ function createSTM32() {
     },
     setLevel(value) {
       if (!Number.isInteger(value) || value < -3 || value > 3) throw new Error("Invalid speed level");
-      level2 = value;
-      if (level2 === 0) {
-        hz = 0;
-        gates = 0;
-        events = [];
-        eventIndex = 0;
-      }
+      setSpeed(levelHz[Math.abs(value)], value >= 0);
     },
+    setSpeed,
     advance
   };
 }
@@ -95,6 +103,11 @@ function levelLedTiming(level2) {
   const periodMs = [0, 2e3, 1e3, 500][Math.abs(level2)];
   const onMs = periodMs * (level2 > 0 ? 0.75 : 0.25);
   return { onMs, offMs: periodMs - onMs };
+}
+function potentiometerHz(voltage) {
+  if (!Number.isFinite(voltage) || voltage <= logicVoltage * 0.02) return 0;
+  if (voltage >= logicVoltage * 0.99) return 50;
+  return Math.round(voltage / logicVoltage * 500) / 10;
 }
 
 // source/web/frequency-plot.mjs
@@ -460,6 +473,14 @@ var schematic = byId("schematic");
 var decrease = byId("decrease");
 var increase = byId("increase");
 var poles = byId("poles");
+var controlMode = byId("control-mode");
+var potDirection = byId("pot-direction");
+var potRun = byId("pot-run");
+var potVoltage = 0;
+var potHz = 0;
+var potEnabled = false;
+var usingPot = () => controlMode.value === "pot";
+var desiredForward = () => usingPot() ? potDirection.value === "forward" : level >= 0;
 var level = 0;
 var ledEpoch = performance.now();
 var frequencyChart = byId("frequency-chart");
@@ -486,7 +507,7 @@ var fourDecimalFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 
 var wallSecondsFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 var rpmText = (rpm) => rpmFormat.format(rpm) + " RPM";
 var synchronousRpm = (hz) => rpmText(120 * hz / motorPoles());
-var commandHz = () => levelHz[Math.abs(level)];
+var commandHz = () => usingPot() ? potEnabled ? potHz : 0 : levelHz[Math.abs(level)];
 var emittedHz = () => controller.running ? controller.hz : 0;
 var schematicTab = byId("schematic-tab");
 var transformTab = byId("transform-tab");
@@ -518,11 +539,11 @@ function clearFrequencyTrace() {
   nextTelemetryTime = 0;
 }
 function startTiming() {
-  if (level === 0) {
+  if (commandHz() === 0) {
     byId("frequency-delay").textContent = byId("rotor-delay").textContent = "D\u01B0\u1EDBi ng\u01B0\u1EE1ng ch\u1EA1y";
     return;
   }
-  startup = { forward: level > 0, target: commandHz(), sim: sim.getTime(), wall: performance.now(), frequencyPending: true, rotorPending: true };
+  startup = { forward: desiredForward(), target: commandHz(), sim: sim.getTime(), wall: performance.now(), frequencyPending: true, rotorPending: true };
   byId("frequency-delay").textContent = byId("rotor-delay").textContent = "\u0110ang \u0111o\u2026";
 }
 function stopTiming() {
@@ -583,8 +604,18 @@ function updatePace(time) {
     paceSample = { time, wall };
   }
 }
+function applyCommand() {
+  if (usingPot()) controller.setSpeed(commandHz(), desiredForward());
+  else controller.setLevel(level);
+}
 function updateControls() {
-  if (startup && (level === 0 || commandHz() !== startup.target || startup.forward !== level > 0)) stopTiming();
+  byId("button-controls").hidden = usingPot();
+  byId("button-led-panel").hidden = usingPot();
+  byId("pot-controls").hidden = !usingPot();
+  potRun.disabled = !controller || !motor;
+  potRun.textContent = potEnabled ? "D\u1EEBng" : "Ch\u1EA1y";
+  potRun.setAttribute("aria-pressed", String(potEnabled));
+  if (startup && (commandHz() === 0 || commandHz() !== startup.target || startup.forward !== desiredForward())) stopTiming();
   const description = level === 0 ? "0 \xB7 D\u1EEBng" : (level > 0 ? "+" : "") + level + " \xB7 " + (level > 0 ? "Thu\u1EADn" : "Ngh\u1ECBch");
   byId("setpoint").textContent = description;
   byId("target-rpm").textContent = synchronousRpm(commandHz());
@@ -597,7 +628,7 @@ function updateControls() {
     item.setAttribute("aria-current", String(Number(item.dataset.level) === level));
   });
   if (controller) {
-    controller.setLevel(level);
+    applyCommand();
     recordTelemetry(sim.getTime());
   }
   refreshReadouts();
@@ -610,13 +641,16 @@ function changeLevel(delta) {
 }
 function refreshReadouts() {
   if (!sim || !controller) return;
+  byId("pot-voltage").textContent = rpmFormat.format(Number(potVoltage.toFixed(2))) + " V";
+  byId("pot-frequency").textContent = rpmFormat.format(potHz) + " Hz";
+  byId("target-rpm").textContent = synchronousRpm(commandHz());
   const output = emittedHz();
   byId("actual").textContent = byId("frequency-output").textContent = rpmFormat.format(Number(output.toFixed(1))) + " Hz";
   byId("frequency-command").textContent = commandHz() + " Hz";
   byId("sync-rpm").textContent = synchronousRpm(output);
   let state;
-  if (level === 0) state = controller.running ? "\u0110ang gi\u1EA3m v\u1EC1 0" : "M\u1EE9c 0 \xB7 PWM t\u1EAFt";
-  else if (controller.forward !== level > 0) state = "\u0110ang gi\u1EA3m t\u1EA7n s\u1ED1 \u0111\u1EC3 \u0111\u1EA3o chi\u1EC1u";
+  if (commandHz() === 0) state = usingPot() ? "Bi\u1EBFn tr\u1EDF \xB7 PWM t\u1EAFt" : controller.running ? "\u0110ang gi\u1EA3m v\u1EC1 0" : "M\u1EE9c 0 \xB7 PWM t\u1EAFt";
+  else if (controller.forward !== desiredForward()) state = "\u0110ang gi\u1EA3m t\u1EA7n s\u1ED1 \u0111\u1EC3 \u0111\u1EA3o chi\u1EC1u";
   else state = controller.running ? controller.forward ? "\u0110ang ph\xE1t PWM thu\u1EADn" : "\u0110ang ph\xE1t PWM ngh\u1ECBch" : "Ch\u1EDD ph\xE1t PWM";
   byId("state").textContent = state;
   const time = sim.getTime();
@@ -665,6 +699,18 @@ function render(now) {
   }
   requestAnimationFrame(render);
 }
+controlMode.addEventListener("change", () => {
+  level = 0;
+  potEnabled = false;
+  stopTiming();
+  updateControls();
+});
+potDirection.addEventListener("change", updateControls);
+potRun.addEventListener("click", () => {
+  potEnabled = !potEnabled;
+  updateControls();
+  if (potEnabled) startTiming();
+});
 decrease.addEventListener("click", () => changeLevel(-1));
 increase.addEventListener("click", () => changeLevel(1));
 inertia.addEventListener("input", updateInertia);
@@ -688,6 +734,7 @@ byId("exit-schematic").addEventListener("click", () => {
 });
 byId("reset").addEventListener("click", () => {
   level = 0;
+  potEnabled = false;
   if (sim) {
     sim.setSimRunning(false);
     sim.ontimestep = sim.onreset = sim.onanalyze = void 0;
@@ -713,6 +760,8 @@ async function attach() {
       try {
         let resetController = function() {
           level = 0;
+          potEnabled = false;
+          potVoltage = potHz = 0;
           startup = void 0;
           clearFrequencyTrace();
           transformView.reset();
@@ -742,6 +791,7 @@ async function attach() {
           if (current !== motor) {
             motor = current;
             level = 0;
+            potEnabled = false;
             stopTiming();
             transformView.reset();
             rotorDisplayAngle = void 0;
@@ -756,6 +806,16 @@ async function attach() {
           const now = sim.getTime();
           if (now < lastTime) resetController();
           lastTime = now;
+          const voltage = sim.getNodeVoltage("PA0_ADC");
+          potVoltage = Number.isFinite(voltage) ? voltage : 0;
+          const nextHz = potentiometerHz(potVoltage);
+          if (nextHz !== potHz) {
+            potHz = nextHz;
+            if (usingPot()) {
+              if (startup && commandHz() !== startup.target) stopTiming();
+              applyCommand();
+            }
+          }
           controller.advance(Math.round(now * clockHz));
           if (motor) transformView.sampleVoltage(now, motor, controller);
           const mask = controller.gates;

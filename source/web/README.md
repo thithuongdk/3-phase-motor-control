@@ -72,6 +72,12 @@ Mức 0 tắt liên tục. Mức nghịch sáng 25% chu kỳ và mức thuận s
 
 Đèn trên giao diện phản ánh mức đang chọn theo thời gian thực trình duyệt, độc lập với nhịp bộ giải CircuitJS. Quy ước này dùng LED PC6 có sẵn trên board. Board thật đã được nạp cùng quy ước LED 7 mức bằng firmware PWM trong `source/stm32/`, sử dụng hai nút ngoài PB0/PB1 qua EXTI.
 
+## Biến trở trên CircuitJS
+
+Chọn **Đặt tốc độ bằng → Biến trở PA0**, bấm **Chạy** rồi kéo thanh **Biến trở PA0** ở bên phải CircuitJS. Chân giữa của B10K qua 1 kΩ đến nút PA0_ADC và tụ 100 nF về GND. Hai đầu biến trở nối 3V3 và GND. Mô hình TIM1 đọc điện áp PA0_ADC từ bộ giải để đặt 0–50 Hz. Vùng dưới 2% điện áp để dừng, đầu trên được hiệu chỉnh cho slider CircuitJS tránh điện trở 0 Ω. Mạng RC có thời gian quá độ theo đồng hồ mô phỏng.
+
+Chọn Thuận/Nghịch để đổi chiều. Nút Dừng ngắt PWM ngay. Chuyển nguồn điều khiển hoặc Reset sẽ hủy lệnh Chạy. Chế độ Hai nút Tăng/Giảm tiếp tục dùng bảy mức. Firmware phần cứng trong `source/stm32/` hiện dùng hai nút, phần ADC biến trở ở đây thuộc mô hình web.
+
 ## Chế độ xem
 
 - Sơ đồ CircuitJS cho phép bấm đúp các bo driver và module SEMiX để xem linh kiện bên trong.

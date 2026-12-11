@@ -12,14 +12,14 @@ export const levelHz = [0, 15, 30, 50];
 const turn = 2 * Math.PI;
 
 export function createSTM32() {
-  let cycles = 0, level = 0, hz = 0, angle = 0, forward = true;
+  let cycles = 0, requestedHz = 0, requestedForward = true, hz = 0, angle = 0, forward = true;
   let frameIndex = -1, gates = 0, events = [], eventIndex = 0;
 
   // Chuan bi mot chu ky PWM 100 us. Doi chieu se ha Hz ve 0 truoc.
   // Gioi han thay doi 1.8 Hz/khung la tham so demo cua mo hinh web.
   function planFrame(index) {
-    const desiredForward = level >= 0;
-    const target = desiredForward === forward ? levelHz[Math.abs(level)] : 0;
+    const desiredForward = requestedForward;
+    const target = desiredForward === forward ? requestedHz : 0;
     hz += Math.max(-1.8, Math.min(1.8, target - hz));
     if (hz < 1e-9) {
       hz = 0;
@@ -71,6 +71,20 @@ export function createSTM32() {
     cycles = target;
   }
 
+  function setSpeed(frequency, direction = true) {
+    if (!Number.isFinite(frequency) || frequency < 0 || frequency > 50 || typeof direction !== 'boolean') {
+      throw new Error('Invalid speed command');
+    }
+    requestedHz = frequency;
+    requestedForward = direction;
+    if (frequency === 0) {
+      hz = 0;
+      gates = 0;
+      events = [];
+      eventIndex = 0;
+    }
+  }
+
   return {
     get cycles() { return cycles; },
     get gates() { return gates; },
@@ -81,15 +95,9 @@ export function createSTM32() {
     get carrierOrigin() { return 0; },
     setLevel(value) {
       if (!Number.isInteger(value) || value < -3 || value > 3) throw new Error('Invalid speed level');
-      level = value;
-      // Lenh 0 tat ngay nhu firmware. Ramp nhanh cua web dung cho demo.
-      if (level === 0) {
-        hz = 0;
-        gates = 0;
-        events = [];
-        eventIndex = 0;
-      }
+      setSpeed(levelHz[Math.abs(value)], value >= 0);
     },
+    setSpeed,
     advance
   };
 }
@@ -101,4 +109,13 @@ export function levelLedTiming(level) {
   const periodMs = [0, 2000, 1000, 500][Math.abs(level)];
   const onMs = periodMs * (level > 0 ? .75 : .25);
   return {onMs, offMs: periodMs - onMs};
+}
+
+
+// Dien ap PA0 tu bo giai. Vung duoi 2% dung may, gioi han 50 Hz.
+// Slider CircuitJS tranh hai dau dien tro 0 ohm, hieu chinh dau tren 99%.
+export function potentiometerHz(voltage) {
+  if (!Number.isFinite(voltage) || voltage <= logicVoltage * .02) return 0;
+  if (voltage >= logicVoltage * .99) return 50;
+  return Math.round(voltage / logicVoltage * 500) / 10;
 }

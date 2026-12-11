@@ -1,5 +1,7 @@
 # WeAct STM32G431CBU6
 
+Mô hình web có thêm chế độ **Biến trở PA0**. Chọn chế độ này, bấm **Chạy** và kéo thanh **Biến trở PA0** trong CircuitJS để đặt 0–50 Hz từ điện áp 0–3,3 V qua mạng lọc 1 kΩ / 100 nF. Có lựa chọn chiều quay và nút Dừng.
+
 Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Chú thích nguồn STM32 nằm trong sơ đồ con WEACT-G431, mở bằng cách bấm đúp board trong mạch. Chú thích 24 V → 15 V nằm trong các khối driver.
 
 Project gom firmware C++ cho board WeAct QFN48, web mo phong motor ba pha va cac file de nap qua USB DFU.
