@@ -465,8 +465,112 @@ function createTransformView(panel) {
   return { draw, reset, recordGates, sampleVoltage: measurement.sample };
 }
 
+// source/web/stm32-live.mjs
+var frequencyFramePattern = /^STM32G431,([0-9]{1,10})\r?$/;
+var maxFrameLength = "STM32G431,4294967295\r".length;
+var sampleTimeout = 1500;
+var hzFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+function frequencyParser(onFrequency) {
+  let pending = "";
+  let discard = false;
+  return (chunk) => {
+    const lines = chunk.split("\n");
+    const tail = lines.pop();
+    for (const line of lines) {
+      const match = !discard && frequencyFramePattern.exec(pending + line);
+      if (match && Number(match[1]) <= 4294967295) onFrequency(Number(match[1]));
+      pending = "";
+      discard = false;
+    }
+    if (!discard) {
+      pending += tail;
+      if (pending.length > maxFrameLength) {
+        pending = "";
+        discard = true;
+      }
+    }
+  };
+}
+function attachStm32LiveFrequency({ serial, button, frequency, status }) {
+  if (!serial) {
+    status.textContent = "C\u1EA7n Chrome ho\u1EB7c Edge tr\xEAn m\xE1y t\xEDnh \u0111\u1EC3 k\u1EBFt n\u1ED1i USB.";
+    return;
+  }
+  let stopReading;
+  button.disabled = false;
+  button.addEventListener("click", async () => {
+    if (stopReading) {
+      stopReading();
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "\u0110ang m\u1EDF c\u1ED5ng USB\u2026";
+    let port, reader, timeout;
+    let opened = false;
+    let stopped = false;
+    let message = "M\u1EA5t k\u1EBFt n\u1ED1i STM32.";
+    const waitForFrequency = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        frequency.textContent = "\u2014";
+        status.textContent = "Ch\u01B0a nh\u1EADn \u0111\u01B0\u1EE3c d\u1EEF li\u1EC7u t\u1EA7n s\u1ED1 t\u1EEB STM32.";
+      }, sampleTimeout);
+    };
+    try {
+      port = await serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      opened = true;
+      reader = port.readable.getReader();
+      stopReading = () => {
+        stopped = true;
+        button.disabled = true;
+        reader.cancel().catch(() => {
+        });
+      };
+      button.textContent = "Ng\u1EAFt k\u1EBFt n\u1ED1i";
+      button.disabled = false;
+      status.textContent = "\u0110ang ch\u1EDD d\u1EEF li\u1EC7u t\u1EEB STM32\u2026";
+      waitForFrequency();
+      const decoder = new TextDecoder();
+      const parse = frequencyParser((milliHz) => {
+        const text = hzFormat.format(milliHz / 1e3) + " Hz";
+        if (frequency.textContent !== text) frequency.textContent = text;
+        if (status.textContent !== "\u0110ang nh\u1EADn d\u1EEF li\u1EC7u qua USB.") {
+          status.textContent = "\u0110ang nh\u1EADn d\u1EEF li\u1EC7u qua USB.";
+        }
+        waitForFrequency();
+      });
+      while (!stopped) {
+        const { value, done } = await reader.read();
+        if (done || stopped) break;
+        parse(decoder.decode(value, { stream: true }));
+      }
+    } catch (error) {
+      if (!port && error.name === "NotFoundError") message = "Ch\u01B0a ch\u1ECDn c\u1ED5ng STM32.";
+      else if (!opened) message = "Kh\xF4ng m\u1EDF \u0111\u01B0\u1EE3c c\u1ED5ng USB. Ki\u1EC3m tra k\u1EBFt n\u1ED1i v\xE0 \u0111\xF3ng \u1EE9ng d\u1EE5ng \u0111ang d\xF9ng c\u1ED5ng COM.";
+    } finally {
+      button.disabled = true;
+      stopReading = void 0;
+      clearTimeout(timeout);
+      reader?.releaseLock();
+      if (opened) await port.close().catch(() => {
+      });
+      frequency.textContent = "\u2014";
+      status.textContent = stopped ? "\u0110\xE3 ng\u1EAFt k\u1EBFt n\u1ED1i." : message;
+      button.textContent = "K\u1EBFt n\u1ED1i STM32";
+      button.disabled = false;
+    }
+  });
+}
+
 // source/web/panel.mjs
 var byId = (id) => document.getElementById(id);
+attachStm32LiveFrequency({
+  serial: navigator.serial,
+  button: byId("stm32-connect"),
+  frequency: byId("stm32-live-frequency"),
+  status: byId("stm32-live-status")
+});
 var canvas = byId("circuit");
 var schematic = byId("schematic");
 var poles = byId("poles");

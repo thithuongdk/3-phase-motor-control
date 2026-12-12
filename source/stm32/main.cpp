@@ -36,15 +36,16 @@
  *   HSI16 -> GPIO low -> TIM1/preload -> noi AF -> NVIC -> SysTick.
  *   EXTI0/1 bao canh nut. SysTick 1 ms chong doi va cap nhat LED.
  *   TIM1 100 us tinh ba duty, uu tien cao nhat.
- *   Ngat TIM1 uu tien cao hon SysTick. Main ngu bang WFI.
+ *   Ngat TIM1 uu tien cao hon SysTick. Main phuc vu USB CDC roi ngu WFI.
  *   Qua han xu ly ngat TIM1 hoac ngoai le se tat PWM, can RESET.
- *   USB DFU dung PA11/12. SWD dung PA13/14, CLK/DIO, 3V3 va GND.
+ *   USB CDC va ROM DFU dung PA11/12. SWD dung PA13/14, CLK/DIO, 3V3 va GND.
  *
  * Tham chieu ST RM0440 va DS12589. TIM1_UP_TIM16 la IRQ so 25.
  */
 #include "blink.h"
 #include "tim1.h"
 #include "button_irq.h"
+#include "usb_cdc.h"
 
 #define REG32(address) (*(volatile uint32_t *)(address))
 #define REG8(address) (*(volatile uint8_t *)(address))
@@ -74,13 +75,15 @@ static Tim1Registers *const tim1 = reinterpret_cast<Tim1Registers *>(0x40012c00U
 static ExtiRegisters *const exti = reinterpret_cast<ExtiRegisters *>(0x40010400U);
 constexpr uint32_t led_pin = 1U << 6;
 
-// requested_level la mot word aligned, doc/ghi nguyen ven tren Cortex-M4.
+// Cac word volatile doc/ghi nguyen ven tren Cortex-M4.
 // SysTick so huu buttons, TIM1 so huu motor/prepared. Khong dung chung cac struct.
 static volatile int requested_level;
-static uint32_t milliseconds;
+static volatile uint32_t milliseconds;
+static volatile uint32_t applied_frequency_millihz;
 static BlinkState buttons;
 static MotorState motor;
 static bool prepared;
+static uint32_t prepared_frequency_millihz;
 // Hai EXTI cung uu tien, khong chen nhau. Bo dem tang tren moi canh.
 // SysTick so sanh the he thay vi doc/xoa co, tranh mat canh khi bi chen ngat.
 static volatile uint32_t button_generation;
@@ -128,7 +131,10 @@ extern "C" void SysTick_Handler(void)
                  (sampled_button_levels & 2U) == 0U);
     requested_level = buttons.level;
     // Lenh 0 co hieu luc ngay, ke ca khi duty moi dang cho nap tu preload.
-    if (buttons.level == 0) tim1->bdtr &= ~timer_main_output;
+    if (buttons.level == 0) {
+        tim1->bdtr &= ~timer_main_output;
+        applied_frequency_millihz = 0;
+    }
     GPIOC_BSRR = buttons.led_on ? led_pin : led_pin << 16;
 }
 
@@ -138,6 +144,10 @@ extern "C" void TIM1_UP_TIM16_IRQHandler(void)
     tim1->sr = ~1U; // UIF xoa bang ghi 0. Cac co khac duoc giu nguyen.
     const PwmPlan plan = update_motor(&motor, requested_level);
     apply_pwm_plan(tim1, &prepared, plan);
+    // CCR cua khung truoc vua nap tu preload. MOE phai bat de co tin hieu ra.
+    applied_frequency_millihz = (tim1->bdtr & timer_main_output) != 0U ?
+        prepared_frequency_millihz : 0U;
+    prepared_frequency_millihz = motor.frequency_millihz;
     // Neu mot update moi da toi, CPU da vuot ngan sach 100 us cua khung nay.
     if ((tim1->sr & 1U) != 0U) Fault_Handler();
 }
@@ -188,5 +198,9 @@ int main(void)
     SYSTICK_LOAD = 16000U - 1U;
     SYSTICK_VAL = 0U;
     SYSTICK_CTRL = 7U;
-    for (;;) __asm volatile ("wfi");
+    const bool usb_ready = start_usb_telemetry();
+    for (;;) {
+        if (usb_ready) service_usb_telemetry(milliseconds, applied_frequency_millihz);
+        __asm volatile ("wfi");
+    }
 }

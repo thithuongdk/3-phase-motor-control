@@ -57,6 +57,8 @@ LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. D
 
 Web mo phong cung cac chan, muc va dead time, dung ramp nhanh de quan sat bo giai. Firmware vat ly dung ramp 10 Hz/s va khoang nghi 200 ms. File BIN/HEX/ELF hien tai la ban PWM day du.
 
+Firmware co USB CDC de gui tan so dien dang phat. Sau khi nap, mo web bang Chrome hoac Edge tren may tinh, bam **Ket noi STM32** va chon cong COM cua board. Trang web doc truc tiep tan so tu board qua cap USB-C.
+
 Xem [huong dan firmware va map chan](source/stm32/README.md) va [huong dan web](source/web/README.md).
 
 ## Build firmware va test
@@ -66,6 +68,7 @@ Can Arm GNU Toolchain voi `arm-none-eabi-g++`, `objcopy`, `size` tren PATH. Test
 ```sh
 make -C source/stm32 all test
 node source/web/stm32-runtime.test.mjs
+node source/web/stm32-live.test.mjs
 ```
 
 File BIN/HEX/ELF duoc tao trong `public/STM32Blink/`. BIN nap tai `0x08000000`, HEX da chua dia chi. Chu thich trong source C++, assembly, linker script va ma web tu viet dung tieng Viet khong dau.

@@ -18,6 +18,10 @@ Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khở
 
 Board thật được nạp firmware C++ TIM1 đầy đủ trong `source/stm32/`, với EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. Firmware dùng HSI16 16 MHz, carrier 10 kHz, dead time 4 µs và ba mức 15/30/50 Hz mỗi chiều. Tần số thực thay đổi 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Web chạy mô hình TIM1 bằng JavaScript với ramp nhanh để quan sát mô phỏng.
 
+## Tần số live từ board
+
+Nạp firmware USB CDC trong `public/STM32Blink/`, khởi động board, rồi mở trang HTTPS trong Chrome hoặc Edge trên máy tính có cắm USB-C. Bấm **Kết nối STM32** và chọn cổng COM của board. Mục **Tần số điện từ board STM32** hiển thị số Hz nhận trực tiếp qua Web Serial. Nếu dữ liệu ngừng đến, ô tần số trở về dấu gạch ngang. Hai nút vật lý trên board chọn mức PWM. Các nút trên trang điều khiển mô phỏng CircuitJS.
+
 Mỗi bo gate driver có hai kênh cách ly độc lập. Nguồn lý tưởng A2415S cấp +15 V và COM cho HCPL-3120, COM nối emitter tương ứng. Điện trở đầu vào LED trong mạch STM32 là 180 Ω cho mức logic 3,3 V. Điện trở gate là 8,2 Ω. Bus DC mô phỏng 300 V. Những giá trị linh kiện này thuộc mô hình.
 
 
@@ -66,6 +70,7 @@ Mạng lọc B10K / 1 kΩ / 100 nF nối nút PA0_ADC. Điện áp lỗi trả l
 
 ```sh
 node source/web/stm32-runtime.test.mjs
+node source/web/stm32-live.test.mjs
 npx --yes esbuild source/web/panel.mjs --bundle --format=esm --outfile=public/panel.js
 python3 -m http.server 5178 --directory public
 ```

@@ -3,8 +3,15 @@
 import {createSTM32,clockHz,names,logicVoltage,potentiometerHz,maxElectricalHz} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
+import {attachStm32LiveFrequency} from './stm32-live.mjs';
 
 const byId=id=>document.getElementById(id);
+attachStm32LiveFrequency({
+  serial:navigator.serial,
+  button:byId('stm32-connect'),
+  frequency:byId('stm32-live-frequency'),
+  status:byId('stm32-live-status'),
+});
 const canvas=byId('circuit');
 const schematic=byId('schematic');
 const poles=byId('poles');

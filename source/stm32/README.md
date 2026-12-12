@@ -17,7 +17,7 @@ Firmware C++17 cho board QFN48, dung HSI16 16 MHz, TIM1 va SysTick.
 | LED | PC6 / C6 | P1.9 | LED xanh co san, sang muc cao |
 | GND | GND | P2.3/P2.4 | COM dau vao PWM cua driver va hai nut |
 
-Nhin mat chip, USB-C ben trai. Cum P2 phia tren, cot thu 5 tinh tu USB co B0 sat chip va B1 sat mep board. KEY tren board la PC13, BOOT0 la PB8. USB DFU dung PA11/PA12; SWD dung PA13/PA14. Phia gate cach ly cua driver noi COM/emitter rieng tung kenh theo so do.
+Nhin mat chip, USB-C ben trai. Cum P2 phia tren, cot thu 5 tinh tu USB co B0 sat chip va B1 sat mep board. KEY tren board la PC13, BOOT0 la PB8. USB CDC va ROM DFU dung PA11/PA12; SWD dung PA13/PA14. Phia gate cach ly cua driver noi COM/emitter rieng tung kenh theo so do.
 
 ## Muc va LED
 
@@ -56,6 +56,7 @@ Giao dien web dung ramp nhanh de quan sat bo giai. Tham so vat ly cua firmware o
 - `button_irq.h` route PB0/PB1 vao EXTI0/EXTI1.
 - `pwm.h` tao duty, ramp va logic dao chieu.
 - `tim1.h` cau hinh thanh ghi timer, alternate function va idle low.
+- `usb_cdc.cpp` xu ly cong USB CDC va gui tan so tu vong lap chinh.
 - `startup.S` bang vector cho SysTick, EXTI0/1, TIM1_UP_TIM16 va ngoai le.
 - `stm32g431cb.ld` Flash 128 KiB, SRAM lien tuc 22 KiB, stack toi thieu 1 KiB.
 - `test_blink.cpp`, `test_pwm.cpp` kiem tra tren PC bang C++17.
@@ -79,7 +80,9 @@ dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D public/STM32Blink/weact-g431-blink.b
 
 Sau khi nap, doc lai dung so byte BIN de so sanh. Tha BOOT0 va bam RESET de khoi dong tu Flash.
 
-Ban hien tai dai 2360 byte, da nap vao board serial `208435863130` va doc lai khop tung byte. SHA-256 `467763ea42e4ef379891037a505c03e0c9da1866dd8f4988d333dae85e95e767`.
+Sau khi khoi dong tu Flash, firmware tao cong serial USB CDC ACM. Khi cong mo, board gui dong ASCII `STM32G431,<milliHz>\n` moi 50 ms. Vi du, `STM32G431,15000` la 15 Hz. Gia tri la do lon tan so dien firmware dang ap dung. Khi tat PWM hoac nghi de dao chieu, gia tri ve 0. Web mo cong o 115200 baud danh nghia va hien thi Hz.
+
+Che do CDC dung VID/PID dung chung `16C0:27DD` va driver CDC co san cua he dieu hanh. Trinh duyet yeu cau chon cong COM. [Quy tac USB ID dung chung](https://github.com/obdev/v-usb/blob/master/usbdrv/USB-IDs-for-free.txt)
 
 Test PC kiem route AF cua sau chan, EXTI hai canh, cau hinh carrier/dead time/preload, ramp, dao chieu, gioi han duty tren toan vong dien va tat muc 0. File ARM da duoc kiem bang mo phong CPU cho luong khoi dong, bang vector, thanh ghi GPIO/TIM1/EXTI va hanh vi nut. Viec do tan so/dead time tai chan va chay motor can thiet bi do tren phan cung.
 
