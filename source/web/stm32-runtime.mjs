@@ -9,18 +9,21 @@ export const deadTime = .000004;
 export const logicVoltage = 3.3;
 export const names = ['PA8_UH', 'PB13_UL', 'PA9_VH', 'PB14_VL', 'PA10_WH', 'PB15_WL'];
 export const speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+export const boardSpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
 export const maxSpeedLevel = speedSteps.length;
 export const maxElectricalHz = speedSteps[maxSpeedLevel - 1];
+export const boardMaxElectricalHz = boardSpeedSteps[maxSpeedLevel - 1];
 const turn = 2 * Math.PI;
 
-export function levelFrequency(level) {
+export function levelFrequency(level, steps = speedSteps) {
   if (!Number.isInteger(level) || Math.abs(level) > maxSpeedLevel) throw new Error('Invalid speed level');
   if (level === 0) return 0;
-  return Math.sign(level) * speedSteps[Math.abs(level) - 1];
+  return Math.sign(level) * steps[Math.abs(level) - 1];
 }
 
 export function createSTM32() {
   let cycles = 0, requestedHz = 0, requestedForward = true, hz = 0, angle = 0, forward = true;
+  let followingBoard = false;
   let frameIndex = -1, gates = 0, eventIndex = 0;
   /** @type {{cycle: number, bit: number, on: boolean}[]} */
   let events = [];
@@ -30,11 +33,16 @@ export function createSTM32() {
   /** @param {number} index */
   function planFrame(index) {
     const desiredForward = requestedForward;
-    const target = desiredForward === forward ? requestedHz : 0;
-    hz += Math.max(-1.8, Math.min(1.8, target - hz));
-    if (hz < 1e-9) {
-      hz = 0;
+    if (followingBoard) {
+      hz = requestedHz;
       forward = desiredForward;
+    } else {
+      const target = desiredForward === forward ? requestedHz : 0;
+      hz += Math.max(-1.8, Math.min(1.8, target - hz));
+      if (hz < 1e-9) {
+        hz = 0;
+        forward = desiredForward;
+      }
     }
     angle = (angle + (forward ? 1 : -1) * turn * hz * pwmPeriod + turn) % turn;
     events = [];
@@ -84,13 +92,14 @@ export function createSTM32() {
     cycles = target;
   }
 
-  /** @param {number} frequency @param {boolean} [direction] */
-  function setSpeed(frequency, direction = true) {
+  /** @param {number} frequency @param {boolean} [direction] @param {boolean} [followBoard] */
+  function setSpeed(frequency, direction = true, followBoard = false) {
     if (!Number.isFinite(frequency) || frequency < 0 || frequency > maxElectricalHz || typeof direction !== 'boolean') {
       throw new Error('Invalid speed command');
     }
     requestedHz = frequency;
     requestedForward = direction;
+    followingBoard = followBoard;
     if (frequency === 0) {
       hz = 0;
       gates = 0;

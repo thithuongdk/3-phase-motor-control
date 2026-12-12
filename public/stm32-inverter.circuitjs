@@ -163,7 +163,7 @@
     <x x="80 310 140 310" f="4" si="16" te="UH: PA8 / P1.10 / CH1 AF6   UL: PB13 / P1.6 / CH1N AF6"/>
     <x x="80 336 140 336" f="4" si="16" te="VH: PA9 / P1.11 / CH2 AF6   VL: PB14 / P1.7 / CH2N AF6"/>
     <x x="80 362 140 362" f="4" si="16" te="WH: PA10 / P1.12 / CH3 AF6   WL: PB15 / P1.8 / CH3N AF4"/>
-    <x x="80 400 140 400" f="4" si="16" te="PC6 / C6 / P1.9: LED 7 mức. GPIO output, sáng ở mức cao." co="#7dd3fc"/>
+    <x x="80 400 140 400" f="4" si="16" te="PC6 / C6 / P1.9: LED báo mức. GPIO output, sáng ở mức cao." co="#7dd3fc"/>
     <x x="80 426 140 426" f="4" si="15" te="Nghịch: sáng 25% / thuận: sáng 75%. Chu kỳ 2 s, 1 s, 0.5 s. Mức 0: tắt."/>
     <x x="80 464 140 464" f="4" si="15" te="GND: COM đầu PWM. USB-C: nguồn 5 V, PA11 D- / PA12 D+."/>
     <x x="80 490 140 490" f="4" si="15" te="SWD: PA13 DIO / PA14 CLK / 3V3 / GND. NRST: RESET."/>
@@ -304,7 +304,7 @@
   <Ammeter x="1168 304 1216 304" f="2" me="0" sc="0"/>
   <ln x="76 427 30 427" te="COM"/>
   <g x="76 427 76 451"/>
-  <x x="60 404 120 404" f="4" si="13" te="PB0/PB1: nút / PC6: LED 7 mức" co="#7dd3fc"/>
+  <x x="60 404 120 404" f="4" si="13" te="PB0/PB1: nút / PC6: LED báo mức" co="#7dd3fc"/>
   <ThreePhaseMotor x="1232 272 1408 272" f="256" rs="1.305" rr="2.448" ls="0.0882" lr="0.0891" lm="0.0861" b="0.05" j="0.0030"/>
   <w x="1232 176 1254 188"/>
   <w x="1408 272 1386 260"/>

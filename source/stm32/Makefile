@@ -11,7 +11,7 @@ FLAGS += -Wall -Wextra -Werror
 all: $(TARGET).bin $(TARGET).hex
 
 # Ten file phat hanh duoc giu co dinh cho cac link tai tren web.
-$(TARGET).elf: main.cpp blink.h pwm.h tim1.h button_irq.h usb_cdc.cpp usb_cdc.h startup.S stm32g431cb.ld Makefile
+$(TARGET).elf: main.cpp blink.h motor_levels.h pwm.h tim1.h button_irq.h usb_cdc.cpp usb_cdc.h startup.S stm32g431cb.ld Makefile
 	mkdir -p $(OUTPUT)
 	$(CROSS_COMPILE)g++ $(FLAGS) -nostdlib -Wl,--gc-sections,-z,noexecstack -T stm32g431cb.ld main.cpp usb_cdc.cpp startup.S -o $@
 	$(CROSS_COMPILE)size $@

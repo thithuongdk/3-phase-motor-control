@@ -1,4 +1,4 @@
-# WeAct STM32G431CBU6 - TIM1 SVPWM, ngat nut va LED 7 muc
+# WeAct STM32G431CBU6 - TIM1 SVPWM va dieu khien 29 muc qua USB
 
 Firmware C++17 cho board QFN48, dung HSI16 16 MHz, TIM1 va SysTick.
 
@@ -21,17 +21,9 @@ Nhin mat chip, USB-C ben trai. Cum P2 phia tren, cot thu 5 tinh tu USB co B0 sat
 
 ## Muc va LED
 
-| Muc | Tan so dien | Chieu | LED sang | LED tat |
-| --- | --- | --- | --- | --- |
-| -3 | 50 Hz | Nghich | 125 ms | 375 ms |
-| -2 | 30 Hz | Nghich | 250 ms | 750 ms |
-| -1 | 15 Hz | Nghich | 500 ms | 1500 ms |
-| 0 | Tat ca 6 PWM | Dung | Tat lien tuc | Tat lien tuc |
-| +1 | 15 Hz | Thuan | 1500 ms | 500 ms |
-| +2 | 30 Hz | Thuan | 750 ms | 250 ms |
-| +3 | 50 Hz | Thuan | 375 ms | 125 ms |
+Muc -14..-1 chon chieu nghich, muc 0 tat ca sau PWM, muc +1..+14 chon chieu thuan. Do lon muc 1..14 lan luot tuong ung voi 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 va 50 Hz.
 
-LED chi bao muc DUOC CHON, tan so PWM co the dang chuyen dan. Khoi dong va RESET ve 0. Moi lan nhan doi mot muc, giu nut chi doi mot lan, gioi han tai -3/+3. Hai nut cung nhan thi giu nguyen muc.
+LED bao muc da chon. Muc 0 tat, muc am sang 25% chu ky va muc duong sang 75%. Chu ky giam tu 3.000 ms o do lon 1 xuong 500 ms o do lon 14. Moi lan nhan doi mot muc, giu nut chi doi mot lan. Hai nut cung nhan thi giu nguyen muc.
 
 EXTI0/EXTI1 bat ca canh len va xuong. Handler chi xoa co va tang bo dem canh. SysTick doc lai GPIO khi bo dem canh thay doi, xac nhan muc on dinh 30 ms, cap nhat lenh va LED. Bo dem the he tranh mat canh khi SysTick bi EXTI chen vao. Thu tu uu tien la TIM1, EXTI, SysTick.
 
@@ -56,7 +48,7 @@ Giao dien web dung ramp nhanh de quan sat bo giai. Tham so vat ly cua firmware o
 - `button_irq.h` route PB0/PB1 vao EXTI0/EXTI1.
 - `pwm.h` tao duty, ramp va logic dao chieu.
 - `tim1.h` cau hinh thanh ghi timer, alternate function va idle low.
-- `usb_cdc.cpp` xu ly cong USB CDC va gui tan so tu vong lap chinh.
+- `usb_cdc.cpp` xu ly cong USB CDC, nhan lenh va gui trang thai tu vong lap chinh.
 - `startup.S` bang vector cho SysTick, EXTI0/1, TIM1_UP_TIM16 va ngoai le.
 - `stm32g431cb.ld` Flash 128 KiB, SRAM lien tuc 22 KiB, stack toi thieu 1 KiB.
 - `test_blink.cpp`, `test_pwm.cpp` kiem tra tren PC bang C++17.
@@ -80,7 +72,13 @@ dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D public/STM32Blink/weact-g431-blink.b
 
 Sau khi nap, doc lai dung so byte BIN de so sanh. Tha BOOT0 va bam RESET de khoi dong tu Flash.
 
-Sau khi khoi dong tu Flash, firmware tao cong serial USB CDC ACM. Khi cong mo, board gui dong ASCII `STM32G431,<milliHz>\n` moi 50 ms. Vi du, `STM32G431,15000` la 15 Hz. Gia tri la do lon tan so dien firmware dang ap dung. Khi tat PWM hoac nghi de dao chieu, gia tri ve 0. Web mo cong o 115200 baud danh nghia va hien thi Hz.
+## Dong bo va dieu khien qua USB
+
+Board khoi dong o che do nut vat ly `F`, muc 0. Khi doi nguon dieu khien, board ve muc 0. O che do web `W`, firmware doi `PING` toi da 750 ms. Qua han hoac mat phien USB, board tat PWM va ve che do `F`. Can nha ca hai nut vat ly truoc khi nhan lai.
+
+Cong USB CDC ACM dung 115200 baud danh nghia. Firmware gui `STM32G431,2,<mode>,<level>,<milliHz>\n` moi 50 ms. `milliHz` la tan so dien dang ap dung, co dau theo chieu quay va bang 0 khi PWM tat. Vi du, `STM32G431,2,F,-5,-15000` la muc -5, dang phat 15 Hz nghich.
+
+Web gui `MODE,F\n` hoac `MODE,W\n` de chon nguon. Sau khi nhan trang thai `W`, web co the gui `SET,<level>\n` trong dai -14..14. Web gui `PING\n` moi 200 ms trong che do dieu khien.
 
 Che do CDC dung VID/PID dung chung `16C0:27DD` va driver CDC co san cua he dieu hanh. Trinh duyet yeu cau chon cong COM. [Quy tac USB ID dung chung](https://github.com/obdev/v-usb/blob/master/usbdrv/USB-IDs-for-free.txt)
 

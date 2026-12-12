@@ -5,25 +5,33 @@ var deadTime = 4e-6;
 var logicVoltage = 3.3;
 var names = ["PA8_UH", "PB13_UL", "PA9_VH", "PB14_VL", "PA10_WH", "PB15_WL"];
 var speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1e3]);
+var boardSpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
 var maxSpeedLevel = speedSteps.length;
 var maxElectricalHz = speedSteps[maxSpeedLevel - 1];
+var boardMaxElectricalHz = boardSpeedSteps[maxSpeedLevel - 1];
 var turn = 2 * Math.PI;
-function levelFrequency(level2) {
+function levelFrequency(level2, steps = speedSteps) {
   if (!Number.isInteger(level2) || Math.abs(level2) > maxSpeedLevel) throw new Error("Invalid speed level");
   if (level2 === 0) return 0;
-  return Math.sign(level2) * speedSteps[Math.abs(level2) - 1];
+  return Math.sign(level2) * steps[Math.abs(level2) - 1];
 }
 function createSTM32() {
   let cycles = 0, requestedHz = 0, requestedForward = true, hz = 0, angle = 0, forward = true;
+  let followingBoard = false;
   let frameIndex = -1, gates = 0, eventIndex = 0;
   let events = [];
   function planFrame(index) {
     const desiredForward2 = requestedForward;
-    const target = desiredForward2 === forward ? requestedHz : 0;
-    hz += Math.max(-1.8, Math.min(1.8, target - hz));
-    if (hz < 1e-9) {
-      hz = 0;
+    if (followingBoard) {
+      hz = requestedHz;
       forward = desiredForward2;
+    } else {
+      const target = desiredForward2 === forward ? requestedHz : 0;
+      hz += Math.max(-1.8, Math.min(1.8, target - hz));
+      if (hz < 1e-9) {
+        hz = 0;
+        forward = desiredForward2;
+      }
     }
     angle = (angle + (forward ? 1 : -1) * turn * hz * pwmPeriod + turn) % turn;
     events = [];
@@ -62,12 +70,13 @@ function createSTM32() {
     }
     cycles = target;
   }
-  function setSpeed(frequency, direction = true) {
+  function setSpeed(frequency, direction = true, followBoard = false) {
     if (!Number.isFinite(frequency) || frequency < 0 || frequency > maxElectricalHz || typeof direction !== "boolean") {
       throw new Error("Invalid speed command");
     }
     requestedHz = frequency;
     requestedForward = direction;
+    followingBoard = followBoard;
     if (frequency === 0) {
       hz = 0;
       gates = 0;
@@ -459,110 +468,249 @@ function createTransformView(panel) {
 }
 
 // source/web/stm32-live.mjs
-var frequencyFramePattern = /^STM32G431,([0-9]{1,10})\r?$/;
-var maxFrameLength = "STM32G431,4294967295\r".length;
+var boardFrame = /^STM32G431,2,([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,5})\r?$/;
+var legacyFrame = /^STM32G431,([0-9]{1,10})\r?$/;
 var sampleTimeout = 1500;
+var commandTimeout = 400;
+var heartbeatPeriod = 200;
+var encoder = new TextEncoder();
 var hzFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
-function frequencyParser(onFrequency) {
+function parseFrame(line) {
+  const match = boardFrame.exec(line);
+  if (match) {
+    const [, mode, levelText, frequencyText] = match;
+    const level2 = Number(levelText);
+    const milliHz = Number(frequencyText);
+    if (Math.abs(level2) <= maxSpeedLevel && Math.abs(milliHz) <= boardMaxElectricalHz * 1e3) {
+      return { mode, level: level2, milliHz };
+    }
+  }
+  const legacy = legacyFrame.exec(line);
+  if (legacy && Number(legacy[1]) <= 4294967295) return { mode: null, milliHz: Number(legacy[1]) };
+}
+function frameReader(onFrame) {
   let pending = "";
   let discard = false;
+  const decoder = new TextDecoder();
   return (chunk) => {
-    const lines = chunk.split("\n");
+    const lines = decoder.decode(chunk, { stream: true }).split("\n");
     const tail = lines.pop();
     for (const line of lines) {
-      const match = !discard && frequencyFramePattern.exec(pending + line);
-      if (match && Number(match[1]) <= 4294967295) onFrequency(Number(match[1]));
+      const sample = !discard && parseFrame(pending + line);
+      if (sample) onFrame(sample);
       pending = "";
       discard = false;
     }
     if (!discard) {
       pending += tail;
-      if (pending.length > maxFrameLength) {
+      if (pending.length > 32) {
         pending = "";
         discard = true;
       }
     }
   };
 }
-function attachStm32LiveFrequency({ serial, button, frequency, status }) {
+function attachStm32LiveFrequency({
+  serial,
+  button,
+  frequency,
+  status,
+  modeSwitch,
+  onState = () => {
+  },
+  visibility = globalThis.document
+}) {
+  let session;
+  const controls = {
+    setLevel: (level2) => session?.setLevel(level2),
+    releaseControl: () => session?.releaseControl()
+  };
   if (!serial) {
     status.textContent = "C\u1EA7n Chrome ho\u1EB7c Edge tr\xEAn m\xE1y t\xEDnh \u0111\u1EC3 k\u1EBFt n\u1ED1i USB.";
-    return;
+    return controls;
   }
-  let stopReading;
   button.disabled = false;
+  modeSwitch.addEventListener("change", () => session?.selectMode(modeSwitch.checked));
+  visibility?.addEventListener("visibilitychange", () => {
+    if (visibility.hidden) controls.releaseControl();
+  });
   button.addEventListener("click", async () => {
-    if (stopReading) {
-      stopReading();
+    if (session) {
+      session.stop();
       return;
     }
     button.disabled = true;
     status.textContent = "\u0110ang m\u1EDF c\u1ED5ng USB\u2026";
-    let port, reader, timeout;
+    let port, reader, writer, timeout, heartbeat, disconnectTimer;
     let opened = false;
     let stopped = false;
+    let intentional = false;
+    let writeInProgress = false;
+    let sendPhysical = false;
+    let webRequested = false;
+    let pendingMode, pendingLevel, sample;
+    let lastFrameAt = 0;
     let message = "M\u1EA5t k\u1EBFt n\u1ED1i STM32.";
-    const waitForFrequency = () => {
+    function canSet() {
+      return !stopped && !intentional && webRequested && sample?.mode === "W" && !pendingMode && !pendingLevel && !writeInProgress && performance.now() - lastFrameAt < commandTimeout && !visibility?.hidden;
+    }
+    function publish() {
+      modeSwitch.disabled = stopped || intentional || !writer || !sample?.mode || Boolean(pendingMode);
+      modeSwitch.checked = webRequested && (pendingMode?.mode === "W" || sample?.mode === "W");
+      onState({ connected: !stopped, sample: stopped ? void 0 : sample, canSet: canSet() });
+    }
+    function stop() {
+      stopped = true;
+      button.disabled = true;
+      reader.cancel().catch(() => {
+      });
+    }
+    function disconnect() {
+      intentional = true;
+      button.disabled = true;
+      if (webRequested || sample?.mode === "W") {
+        releaseControl();
+        disconnectTimer = setTimeout(stop, commandTimeout);
+      } else {
+        stop();
+      }
+    }
+    function write(command) {
+      if (!writer || stopped || writeInProgress) return false;
+      writeInProgress = true;
+      writer.write(encoder.encode(command + "\n")).then(() => {
+        writeInProgress = false;
+        flushPhysical();
+        if (!stopped) publish();
+      }, () => {
+        writeInProgress = false;
+        stop();
+      });
+      return true;
+    }
+    function flushPhysical() {
+      if (sendPhysical && write("MODE,F")) sendPhysical = false;
+    }
+    function releaseControl() {
+      if (!webRequested && pendingMode?.mode !== "W" && sample?.mode !== "W") return;
+      webRequested = false;
+      pendingLevel = void 0;
+      if (pendingMode?.mode !== "F") {
+        pendingMode = { mode: "F", time: performance.now() };
+        sendPhysical = true;
+        flushPhysical();
+      }
+      publish();
+    }
+    function selectMode(web) {
+      if (!web) {
+        releaseControl();
+      } else if (sample?.mode === "F" && !pendingMode && !visibility?.hidden && performance.now() - lastFrameAt < commandTimeout && write("MODE,W")) {
+        webRequested = true;
+        pendingMode = { mode: "W", time: performance.now() };
+      }
+      publish();
+    }
+    function setLevel(level2) {
+      if (!Number.isInteger(level2) || Math.abs(level2) > maxSpeedLevel || !canSet() || level2 === sample.level) return false;
+      if (!write("SET," + level2)) return false;
+      pendingLevel = { level: level2, time: performance.now() };
+      publish();
+      return true;
+    }
+    function waitForSample() {
       clearTimeout(timeout);
       timeout = setTimeout(() => {
+        releaseControl();
+        sample = void 0;
         frequency.textContent = "\u2014";
         status.textContent = "Ch\u01B0a nh\u1EADn \u0111\u01B0\u1EE3c d\u1EEF li\u1EC7u t\u1EA7n s\u1ED1 t\u1EEB STM32.";
+        publish();
       }, sampleTimeout);
-    };
+    }
+    function receive(next) {
+      sample = next;
+      if (intentional && sample.mode === "F") {
+        stop();
+        return;
+      }
+      lastFrameAt = performance.now();
+      if (pendingMode?.mode === sample.mode) pendingMode = void 0;
+      if (pendingLevel?.level === sample.level) pendingLevel = void 0;
+      if (sample.mode === "W" && !webRequested) releaseControl();
+      if (sample.mode !== "W" && pendingMode?.mode !== "W") {
+        webRequested = false;
+        pendingLevel = void 0;
+      }
+      const text = hzFormat.format(Math.abs(sample.milliHz) / 1e3) + " Hz";
+      if (frequency.textContent !== text) frequency.textContent = text;
+      const connection = sample.mode ? "\u0110ang \u0111\u1ED3ng b\u1ED9 qua USB." : "\u0110ang \u0111\u1ECDc t\u1EA7n s\u1ED1. C\u1EADp nh\u1EADt firmware \u0111\u1EC3 ch\u1ECDn ngu\u1ED3n \u0111i\u1EC1u khi\u1EC3n.";
+      if (status.textContent !== connection) status.textContent = connection;
+      waitForSample();
+      publish();
+    }
     try {
       port = await serial.requestPort();
       await port.open({ baudRate: 115200 });
       opened = true;
       reader = port.readable.getReader();
-      stopReading = () => {
-        stopped = true;
-        button.disabled = true;
-        reader.cancel().catch(() => {
-        });
-      };
+      writer = port.writable?.getWriter();
+      session = { selectMode, setLevel, releaseControl, stop: disconnect };
       button.textContent = "Ng\u1EAFt k\u1EBFt n\u1ED1i";
       button.disabled = false;
       status.textContent = "\u0110ang ch\u1EDD d\u1EEF li\u1EC7u t\u1EEB STM32\u2026";
-      waitForFrequency();
-      const decoder = new TextDecoder();
-      const parse = frequencyParser((milliHz) => {
-        const text = hzFormat.format(milliHz / 1e3) + " Hz";
-        if (frequency.textContent !== text) frequency.textContent = text;
-        if (status.textContent !== "\u0110ang nh\u1EADn d\u1EEF li\u1EC7u qua USB.") {
-          status.textContent = "\u0110ang nh\u1EADn d\u1EEF li\u1EC7u qua USB.";
+      publish();
+      waitForSample();
+      heartbeat = setInterval(() => {
+        const now = performance.now();
+        if (webRequested && (visibility?.hidden || now - lastFrameAt >= commandTimeout || pendingMode && now - pendingMode.time >= commandTimeout || pendingLevel && now - pendingLevel.time >= commandTimeout)) {
+          releaseControl();
+        } else if (webRequested && sample?.mode === "W" && !pendingMode) {
+          write("PING");
         }
-        waitForFrequency();
-      });
+      }, heartbeatPeriod);
+      const readFrame = frameReader(receive);
       while (!stopped) {
         const { value, done } = await reader.read();
         if (done || stopped) break;
-        parse(decoder.decode(value, { stream: true }));
+        readFrame(value);
       }
     } catch (error) {
       if (!port && error.name === "NotFoundError") message = "Ch\u01B0a ch\u1ECDn c\u1ED5ng STM32.";
       else if (!opened) message = "Kh\xF4ng m\u1EDF \u0111\u01B0\u1EE3c c\u1ED5ng USB. Ki\u1EC3m tra k\u1EBFt n\u1ED1i v\xE0 \u0111\xF3ng \u1EE9ng d\u1EE5ng \u0111ang d\xF9ng c\u1ED5ng COM.";
     } finally {
       button.disabled = true;
-      stopReading = void 0;
+      stopped = true;
+      session = void 0;
+      clearInterval(heartbeat);
       clearTimeout(timeout);
+      clearTimeout(disconnectTimer);
       reader?.releaseLock();
+      if (writeInProgress) await writer.abort().catch(() => {
+      });
+      writer?.releaseLock();
       if (opened) await port.close().catch(() => {
       });
       frequency.textContent = "\u2014";
-      status.textContent = stopped ? "\u0110\xE3 ng\u1EAFt k\u1EBFt n\u1ED1i." : message;
+      status.textContent = intentional ? "\u0110\xE3 ng\u1EAFt k\u1EBFt n\u1ED1i." : message;
       button.textContent = "K\u1EBFt n\u1ED1i STM32";
       button.disabled = false;
+      publish();
     }
   });
+  return controls;
 }
 
 // source/web/panel.mjs
 var byId = (id) => document.getElementById(id);
-attachStm32LiveFrequency({
+var link = { connected: false };
+var usbControls = attachStm32LiveFrequency({
   serial: navigator.serial,
   button: byId("stm32-connect"),
   frequency: byId("stm32-live-frequency"),
-  status: byId("stm32-live-status")
+  status: byId("stm32-live-status"),
+  modeSwitch: byId("stm32-source"),
+  onState: syncBoard
 });
 var canvas = byId("circuit");
 var schematic = byId("schematic");
@@ -570,7 +718,9 @@ var poles = byId("poles");
 var increase = byId("increase");
 var decrease = byId("decrease");
 var level = 0;
-var desiredForward = () => level >= 0;
+var selectedLevel = () => link.sample?.level ?? level;
+var independent = () => !link.connected || link.sample?.mode === null;
+var desiredForward = () => selectedLevel() >= 0;
 var frequencyChart = byId("frequency-chart");
 var inertia = byId("inertia");
 var rotorFace = byId("rotor");
@@ -595,7 +745,7 @@ var fourDecimalFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 
 var wallSecondsFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 var rpmText = (rpm) => rpmFormat.format(rpm) + " RPM";
 var synchronousRpm = (hz) => rpmText(120 * hz / motorPoles());
-var commandHz = () => Math.abs(levelFrequency(level));
+var commandHz = () => Math.abs(levelFrequency(selectedLevel(), link.sample?.mode ? boardSpeedSteps : void 0));
 var emittedHz = () => controller.running ? controller.hz : 0;
 var schematicTab = byId("schematic-tab");
 var transformTab = byId("transform-tab");
@@ -688,23 +838,45 @@ function updatePace(time) {
     paceSample = { time, wall };
   }
 }
+function syncBoard(next) {
+  const before = selectedLevel();
+  const wasIndependent = independent();
+  if (link.connected !== next.connected) level = 0;
+  link = next;
+  if (wasIndependent !== independent()) clearFrequencyTrace();
+  if (before !== selectedLevel()) {
+    stopTiming();
+    if (sim && controller && selectedLevel() !== 0) startTiming();
+  }
+  updateControls();
+}
 function updateControls() {
-  const ready = Boolean(controller && motor);
-  decrease.disabled = !ready || level === -maxSpeedLevel;
-  increase.disabled = !ready || level === maxSpeedLevel;
-  const levelLabel = level === 0 ? "0 \xB7 D\u1EEBng" : (level > 0 ? "+" : "\u2212") + Math.abs(level) + (level > 0 ? " \xB7 Thu\u1EADn" : " \xB7 Ngh\u1ECBch");
-  byId("setpoint").textContent = levelLabel;
+  const current = selectedLevel();
+  const ready = Boolean(controller && motor && (independent() || link.canSet));
+  decrease.disabled = !ready || current === -maxSpeedLevel;
+  increase.disabled = !ready || current === maxSpeedLevel;
+  const levelLabel = current === 0 ? "0 \xB7 D\u1EEBng" : (current > 0 ? "+" : "\u2212") + Math.abs(current) + (current > 0 ? " \xB7 Thu\u1EADn" : " \xB7 Ngh\u1ECBch");
+  if (byId("setpoint").textContent !== levelLabel) byId("setpoint").textContent = levelLabel;
   byId("level-frequency").textContent = rpmFormat.format(commandHz()) + " Hz";
   if (controller) {
-    controller.setSpeed(commandHz(), desiredForward());
+    if (independent()) controller.setSpeed(commandHz(), desiredForward());
+    else {
+      const reference = (link.sample?.milliHz ?? 0) / 1e3;
+      controller.setSpeed(Math.abs(reference), reference >= 0, true);
+    }
     recordTelemetry(sim.getTime());
   }
   refreshReadouts();
 }
 function changeLevel(increment) {
   if (!sim || !controller || !motor) return;
-  const next = Math.max(-maxSpeedLevel, Math.min(maxSpeedLevel, level + increment));
-  if (next === level) return;
+  const current = selectedLevel();
+  const next = Math.max(-maxSpeedLevel, Math.min(maxSpeedLevel, current + increment));
+  if (next === current) return;
+  if (!independent()) {
+    if (link.canSet) usbControls.setLevel(next);
+    return;
+  }
   stopTiming();
   level = next;
   if (level !== 0) startTiming();
@@ -718,7 +890,8 @@ function refreshReadouts() {
   byId("frequency-command").textContent = commandHz() + " Hz";
   byId("sync-rpm").textContent = synchronousRpm(output);
   let state;
-  if (level === 0) state = "M\u1EE9c 0 \xB7 PWM t\u1EAFt";
+  if (link.connected && !link.sample) state = "\u0110ang ch\u1EDD d\u1EEF li\u1EC7u board";
+  else if (selectedLevel() === 0) state = "M\u1EE9c 0 \xB7 PWM t\u1EAFt";
   else if (controller.forward !== desiredForward()) state = "\u0110ang gi\u1EA3m t\u1EA7n s\u1ED1 \u0111\u1EC3 \u0111\u1EA3o chi\u1EC1u";
   else state = controller.running ? controller.forward ? "\u0110ang ph\xE1t PWM thu\u1EADn" : "\u0110ang ph\xE1t PWM ngh\u1ECBch" : "Ch\u1EDD ph\xE1t PWM";
   byId("state").textContent = state;
@@ -736,7 +909,7 @@ function refreshReadouts() {
     solver.textContent = reason ? "CircuitJS \u0111\xE3 d\u1EEBng \xB7 " + reason : "CircuitJS \u0111ang t\u1EA1m d\u1EEBng. D\xF9ng Run / Stop trong khung m\xF4 ph\u1ECFng \u0111\u1EC3 ti\u1EBFp t\u1EE5c.";
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart, frequencyHistory, time, maxElectricalHz);
+  drawFrequencyPlot(frequencyChart, frequencyHistory, time, independent() ? maxElectricalHz : boardMaxElectricalHz);
 }
 function renderRotor(now) {
   const elapsed = lastRotorFrame === void 0 ? 0 : Math.min(now - lastRotorFrame, 100);
@@ -784,6 +957,7 @@ byId("exit-schematic").addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
 });
 byId("reset").addEventListener("click", () => {
+  usbControls.releaseControl();
   if (sim) {
     sim.setSimRunning(false);
     sim.ontimestep = sim.onreset = sim.onanalyze = void 0;

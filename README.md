@@ -1,6 +1,6 @@
 # WeAct STM32G431CBU6
 
-Hai nút **Tăng** và **Giảm** trên web chọn từng nấc tần số điện trong 29 nấc từ −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận và mức 0 dừng. Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Mô phỏng chạy ngay khi chọn mức khác 0. **Đặt lại** đưa mô phỏng về mức 0.
+Board và mô phỏng có 29 mức từ −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận và mức 0 dừng. Khi kết nối USB, công tắc trên web chọn dùng nút trên board hoặc nút mô phỏng. Mô phỏng đồng bộ mức đặt và tần số điện đang phát từ board.
 
 Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Chú thích nguồn STM32 nằm trong sơ đồ con WEACT-G431, mở bằng cách bấm đúp board trong mạch. Chú thích 24 V → 15 V nằm trong các khối driver.
 
@@ -14,7 +14,7 @@ Web production tai https://3-phase-motor-control.vercel.app/.
 source/
   stm32/                     Firmware C++17 cho board that
     main.cpp                 Khoi tao clock, GPIO, SysTick va vong lap chinh
-    blink.h                  Chong doi hai nut, 7 muc va LED
+    blink.h                  Chong doi hai nut va LED
     button_irq.h             Route PB0/PB1 vao EXTI0/EXTI1
     pwm.h                    V/f SVPWM, ramp va dao chieu
     tim1.h                   Cau hinh TIM1 va sau chan AF
@@ -49,15 +49,15 @@ vercel.json                  Cau hinh phuc vu public/
 
 Firmware C++ dung TIM1 phat PWM doi xung 10 kHz, dead time 4 us tren PA8/PA9/PA10 va PB13/PB14/PB15. HSI16 cap clock 16 MHz cho CPU va timer. PB15 dung AF4, nam chan PWM con lai dung AF6.
 
-Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -3..+3. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
+Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -14..+14. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
 
-Muc -3/-2/-1 phat 50/30/15 Hz nghich, +1/+2/+3 phat 15/30/50 Hz thuan. Tan so chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
+Tan so board moi chieu gom 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 va 50 Hz. Tan so chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
 
-LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Do lon 1/2/3 dung chu ky 2000/1000/500 ms. LED co the bao muc moi trong khi tan so PWM van dang chuyen dan.
+LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Chu ky ngan dan khi do lon muc tang.
 
 Web mo phong cung cac chan PWM va dead time, dung ramp nhanh de quan sat bo giai. Tren 50 Hz, mo hinh giu bien do dien ap o muc co so. File BIN/HEX/ELF hien tai la ban PWM day du.
 
-Firmware co USB CDC de gui tan so dien dang phat. Sau khi nap, mo web bang Chrome hoac Edge tren may tinh, bam **Ket noi STM32** va chon cong COM cua board. Trang web doc truc tiep tan so tu board qua cap USB-C.
+Sau khi nap firmware, mo web bang Chrome hoac Edge tren may tinh, bam **Ket noi STM32** va chon cong COM cua board. Doi nguon dieu khien dua board ve 0. Neu mat ket noi khi dung nut mo phong, firmware dua PWM ve 0 va tra quyen cho nut tren board.
 
 Xem [huong dan firmware va map chan](source/stm32/README.md) va [huong dan web](source/web/README.md).
 

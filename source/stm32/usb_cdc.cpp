@@ -1,4 +1,5 @@
 #include "usb_cdc.h"
+#include "motor_levels.h"
 
 namespace {
 
@@ -23,6 +24,7 @@ constexpr uint16_t bus_reset = 0x0400U;
 constexpr uint16_t bus_suspend = 0x0800U;
 constexpr uint16_t bus_wakeup = 0x1000U;
 constexpr uint16_t bus_error_flags = 0x6000U;
+constexpr uint16_t packet_memory_overrun = 0x4000U;
 constexpr uint16_t function_enable = 0x0080U;
 constexpr uint16_t dp_pullup = 0x8000U;
 
@@ -46,14 +48,14 @@ constexpr uint16_t tx_valid = 0x0030U;
 
 constexpr uint8_t control_ep = 0U;
 constexpr uint8_t telemetry_ep = 1U;
-constexpr uint8_t discard_ep = 2U;
+constexpr uint8_t command_ep = 2U;
 constexpr uint8_t notification_ep = 3U;
 constexpr uint8_t packet_size = 64U;
 constexpr uint16_t rx_size_64 = 0x8400U; // BL_SIZE = 1, NUM_BLOCK = 1: hai block 32 byte.
 constexpr uint16_t control_tx_buffer = 0x20U;
 constexpr uint16_t control_rx_buffer = 0x60U;
 constexpr uint16_t telemetry_buffer = 0xa0U;
-constexpr uint16_t discard_buffer = 0xe0U;
+constexpr uint16_t command_buffer = 0xe0U;
 constexpr uint16_t notification_buffer = 0x120U;
 
 constexpr uint8_t device_descriptor[] = {
@@ -70,7 +72,7 @@ constexpr uint8_t configuration_descriptor[] = {
     5, 0x24, 6, 0, 1,                                           // Union control 0, data 1
     7, 5, uint8_t(0x80U | notification_ep), 3, 16, 0, 16,        // Interrupt IN
     9, 4, 1, 0, 2, 0x0a, 0, 0, 0,                               // CDC data
-    7, 5, discard_ep, 2, packet_size, 0, 0,                      // Bulk OUT
+    7, 5, command_ep, 2, packet_size, 0, 0,                      // Bulk OUT
     7, 5, uint8_t(0x80U | telemetry_ep), 2, packet_size, 0, 0     // Bulk IN
 };
 static_assert(sizeof(configuration_descriptor) == configuration_descriptor[2]);
@@ -89,7 +91,8 @@ struct BufferDescriptor {
 static_assert(sizeof(BufferDescriptor) == 8U);
 
 enum class ControlStage : uint8_t { idle, data_in, status_out, line_coding, status_in };
-enum class AfterStatus : uint8_t { none, address, configuration };
+enum class AfterStatus : uint8_t { none, address, configuration, control_line_state };
+enum class DtrState : uint8_t { unobserved, asserted, closed };
 
 struct ControlTransfer {
     ControlStage stage;
@@ -109,6 +112,21 @@ uint8_t reply_bytes[2];
 uint8_t line_coding[] = {0x00, 0xc2, 0x01, 0, 0, 0, 8}; // 115200 8N1.
 uint32_t phy_wait_ms;
 uint32_t last_tx_ms;
+DtrState dtr_state;
+bool session_reset;
+uint32_t activation_sequence;
+uint32_t requested_activation;
+uint32_t transmitting_activation;
+uint32_t acknowledged_activation;
+
+// Mot packet 64 byte chua toi da 13 lenh (tinh ca lenh dang do).
+constexpr uint8_t queue_capacity = 16U;
+UsbCommand commands[queue_capacity];
+uint8_t queue_head;
+uint8_t queue_count;
+uint8_t command_line[7]; // Lon nhat la SET,-14, chua tinh LF.
+uint8_t command_length;
+bool discard_line;
 
 volatile uint16_t &endpoint(uint8_t number)
 {
@@ -147,6 +165,114 @@ void reset_endpoint(uint8_t number, uint16_t type, uint16_t status)
         ((endpoint(number) ^ status) & (rx_mask | tx_mask | rx_toggle | tx_toggle));
 }
 
+void reset_session()
+{
+    queue_head = 0U;
+    queue_count = 0U;
+    command_length = 0U;
+    discard_line = false;
+    requested_activation = 0U;
+    transmitting_activation = 0U;
+    acknowledged_activation = 0U;
+    session_reset = true;
+    if (configuration != 0U && (endpoint(command_ep) & transfer_rx) != 0U) {
+        endpoint_status(command_ep, rx_mask, rx_valid, transfer_rx);
+    }
+}
+
+template <unsigned Size>
+bool command_starts_with(const char (&prefix)[Size])
+{
+    if (command_length < Size - 1U) return false;
+    for (unsigned index = 0U; index < Size - 1U; ++index) {
+        if (command_line[index] != uint8_t(prefix[index])) return false;
+    }
+    return true;
+}
+
+bool parse_command(UsbCommand &command)
+{
+    if (command_length == 4U && command_starts_with("PING")) {
+        command = {UsbCommandKind::Ping, 0, 0U};
+        return true;
+    }
+    if (command_length == 6U && command_starts_with("MODE,")) {
+        if (command_line[5] == 'F') command = {UsbCommandKind::PhysicalMode, 0, 0U};
+        else if (command_line[5] == 'W') command = {UsbCommandKind::WebMode, 0, 0U};
+        else return false;
+        return true;
+    }
+    if (command_length < 5U || !command_starts_with("SET,")) return false;
+    unsigned index = 4U;
+    const bool negative = command_line[index] == '-';
+    if (negative) ++index;
+    if (index == command_length) return false;
+    if (command_line[index] == '0' && (negative || index + 1U != command_length)) return false;
+    int level = 0;
+    for (; index < command_length; ++index) {
+        const uint8_t digit = command_line[index];
+        if (digit < '0' || digit > '9') return false;
+        level = 10 * level + (digit - '0');
+        if (level > motor_level_limit) return false;
+    }
+    command = {UsbCommandKind::SetLevel, int8_t(negative ? -level : level), 0U};
+    return true;
+}
+
+bool consume_command_byte(uint8_t byte)
+{
+    if (byte != '\n') {
+        if (command_length < sizeof(command_line)) command_line[command_length++] = byte;
+        else discard_line = true;
+        return true;
+    }
+
+    UsbCommand command;
+    const bool parsed = !discard_line && parse_command(command);
+    command_length = 0U;
+    discard_line = false;
+    if (!parsed) return true;
+    if (command.kind == UsbCommandKind::SetLevel) {
+        if (requested_activation == 0U || acknowledged_activation != requested_activation) return true;
+        command.activation = requested_activation;
+    } else if (command.kind == UsbCommandKind::WebMode) {
+        if (++activation_sequence == 0U) ++activation_sequence;
+        requested_activation = activation_sequence;
+        acknowledged_activation = 0U;
+        command.activation = requested_activation;
+    } else if (command.kind == UsbCommandKind::PhysicalMode) {
+        requested_activation = 0U;
+        acknowledged_activation = 0U;
+    }
+    if (queue_count == queue_capacity) {
+        reset_session();
+        return false;
+    }
+    const unsigned tail = (queue_head + queue_count) % queue_capacity;
+    commands[tail] = command;
+    ++queue_count;
+    return true;
+}
+
+void receive_commands()
+{
+    const uint16_t length = buffer(command_ep).rx_count & 0x03ffU;
+    if (length > packet_size) {
+        reset_session();
+        return;
+    }
+    if (!session_reset && dtr_state != DtrState::closed) {
+        const auto *source = packet_memory(command_buffer);
+        for (uint16_t offset = 0U; offset < length; offset += 2U) {
+            const uint16_t word = *source++;
+            if (!consume_command_byte(uint8_t(word))) return;
+            if (offset + 1U < length && !consume_command_byte(uint8_t(word >> 8U))) return;
+        }
+    }
+    // Phan cung giu RX = NAK va PMA on dinh toi khi xu ly xong packet.
+    endpoint_status(command_ep, rx_mask, rx_valid, transfer_rx);
+}
+
 void transmit(uint8_t number, const uint8_t *data, uint16_t length)
 {
     auto *destination = packet_memory(buffer(number).tx_address);
@@ -171,9 +297,11 @@ void receive_control(uint8_t *data, uint16_t length)
 
 void configure_data(uint8_t value)
 {
+    reset_session();
+    dtr_state = DtrState::unobserved;
     configuration = value;
     reset_endpoint(telemetry_ep, 0, value != 0U ? tx_nak : 0U);
-    reset_endpoint(discard_ep, 0, value != 0U ? rx_valid : 0U);
+    reset_endpoint(command_ep, 0, value != 0U ? rx_valid : 0U);
     reset_endpoint(notification_ep, interrupt_type, value != 0U ? tx_nak : 0U);
     notification_pending = value != 0U;
 }
@@ -187,8 +315,8 @@ void reset_bus()
     buffer(control_ep).rx_address = control_rx_buffer;
     buffer(control_ep).rx_count = rx_size_64;
     buffer(telemetry_ep).tx_address = telemetry_buffer;
-    buffer(discard_ep).rx_address = discard_buffer;
-    buffer(discard_ep).rx_count = rx_size_64;
+    buffer(command_ep).rx_address = command_buffer;
+    buffer(command_ep).rx_count = rx_size_64;
     buffer(notification_ep).tx_address = notification_buffer;
     configure_data(0U);
     reset_endpoint(control_ep, control_type, rx_valid | tx_nak);
@@ -259,7 +387,7 @@ bool describe(uint16_t value, uint16_t language, uint16_t length)
 bool valid_data_endpoint(uint16_t address)
 {
     return configuration != 0U && (address == (0x80U | telemetry_ep) ||
-        address == discard_ep || address == (0x80U | notification_ep));
+        address == command_ep || address == (0x80U | notification_ep));
 }
 
 bool endpoint_request(uint16_t request, uint16_t value, uint16_t index, uint16_t length)
@@ -276,6 +404,7 @@ bool endpoint_request(uint16_t request, uint16_t value, uint16_t index, uint16_t
     }
     if ((request != 0x0201U && request != 0x0203U) || value != 0U || length != 0U ||
         !valid_data_endpoint(index)) return false;
+    if (number == command_ep) reset_session();
     if (request == 0x0203U) {
         endpoint_status(number, is_in ? tx_mask : rx_mask, is_in ? tx_stall : rx_stall);
     } else {
@@ -327,8 +456,9 @@ bool handle_setup(const uint8_t *setup)
             reset_endpoint(notification_ep, interrupt_type, tx_nak);
             notification_pending = true;
         } else {
+            reset_session();
             reset_endpoint(telemetry_ep, 0U, tx_nak);
-            reset_endpoint(discard_ep, 0U, rx_valid);
+            reset_endpoint(command_ep, 0U, rx_valid);
         }
         acknowledge();
         return true;
@@ -340,9 +470,9 @@ bool handle_setup(const uint8_t *setup)
         if (configuration == 0U || value != 0U || index != 0U || length != sizeof(line_coding)) return false;
         reply(line_coding, sizeof(line_coding), length);
         return true;
-    case 0x2122: // SET_CONTROL_LINE_STATE, chap nhan DTR/RTS cua driver.
+    case 0x2122: // SET_CONTROL_LINE_STATE, theo doi DTR cua driver.
         if (configuration == 0U || index != 0U || length != 0U) return false;
-        acknowledge();
+        acknowledge(AfterStatus::control_line_state, uint8_t(value & 1U));
         return true;
     default:
         return endpoint_request(request, value, index, length);
@@ -353,6 +483,13 @@ void finish_status_in()
 {
     if (control.after_status == AfterStatus::address) usb_address = function_enable | control.value;
     if (control.after_status == AfterStatus::configuration) configure_data(control.value);
+    if (control.after_status == AfterStatus::control_line_state) {
+        if (control.value != 0U) dtr_state = DtrState::asserted;
+        else if (dtr_state == DtrState::asserted) {
+            dtr_state = DtrState::closed;
+            reset_session();
+        }
+    }
     control.stage = ControlStage::idle;
     control.after_status = AfterStatus::none;
 }
@@ -409,19 +546,38 @@ void service_control()
     }
 }
 
-void send_frequency(uint32_t frequency_millihz)
+uint8_t *append_signed(uint8_t *output, int32_t value)
 {
-    uint8_t frame[22] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ','};
+    uint32_t magnitude = uint32_t(value);
+    if (value < 0) {
+        *output++ = '-';
+        magnitude = 0U - magnitude;
+    }
     uint8_t digits[10];
-    unsigned count = 0U;
+    unsigned count = 0;
     do {
-        digits[count++] = uint8_t('0' + frequency_millihz % 10U);
-        frequency_millihz /= 10U;
-    } while (frequency_millihz != 0U);
-    unsigned length = 10U;
-    while (count != 0U) frame[length++] = digits[--count];
-    frame[length++] = '\n';
-    transmit(telemetry_ep, frame, uint16_t(length));
+        digits[count++] = uint8_t('0' + magnitude % 10U);
+        magnitude /= 10U;
+    } while (magnitude != 0U);
+    while (count != 0U) *output++ = digits[--count];
+    return output;
+}
+
+void send_telemetry(const UsbTelemetry &telemetry)
+{
+    constexpr uint8_t prefix[] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ',', '2', ','};
+    uint8_t frame[32];
+    uint8_t *out = frame;
+    for (const uint8_t byte : prefix) *out++ = byte;
+    *out++ = telemetry.web_mode ? 'W' : 'F';
+    *out++ = ',';
+    out = append_signed(out, telemetry.level);
+    *out++ = ',';
+    out = append_signed(out, telemetry.applied_millihz);
+    *out++ = '\n';
+    transmitting_activation = telemetry.web_mode && telemetry.web_activation == requested_activation
+                              ? requested_activation : 0U;
+    transmit(telemetry_ep, frame, uint16_t(out - frame));
 }
 
 } // namespace
@@ -448,7 +604,7 @@ bool start_usb_telemetry()
     return true;
 }
 
-void service_usb_telemetry(uint32_t now_ms, uint32_t frequency_millihz)
+void service_usb_telemetry(uint32_t now_ms, const UsbTelemetry &telemetry)
 {
     if (!attached) {
         // Cho hai tick sau khi bat transceiver truoc khi nha FRES.
@@ -472,6 +628,7 @@ void service_usb_telemetry(uint32_t now_ms, uint32_t frequency_millihz)
         reset_bus();
         return;
     }
+    if (status & (bus_suspend | packet_memory_overrun)) reset_session();
     if (status & bus_wakeup) usb_control = 0U;
     else if (status & bus_suspend) usb_control = force_suspend;
     const uint16_t acknowledged = status & (bus_wakeup | bus_suspend | bus_error_flags);
@@ -480,18 +637,41 @@ void service_usb_telemetry(uint32_t now_ms, uint32_t frequency_millihz)
 
     service_control();
     if (configuration == 0U) return;
-    if (endpoint(discard_ep) & transfer_rx) {
-        // CDC chi gui telemetry. Bo qua goi OUT, khong co lenh dieu khien motor.
-        endpoint_status(discard_ep, rx_mask, rx_valid, transfer_rx);
+    const uint16_t telemetry_status = endpoint(telemetry_ep);
+    if (telemetry_status & transfer_tx) {
+        endpoint_status(telemetry_ep, 0U, 0U, transfer_tx);
+        // Host phai nhan duoc trang thai W cua lan chon che do moi nhat truoc SET.
+        if (transmitting_activation == requested_activation) acknowledged_activation = transmitting_activation;
+        transmitting_activation = 0U;
     }
+    if (endpoint(command_ep) & transfer_rx) receive_commands();
     if (endpoint(notification_ep) & transfer_tx) endpoint_status(notification_ep, 0U, 0U, transfer_tx);
     if (notification_pending && (endpoint(notification_ep) & tx_mask) == tx_nak) {
         transmit(notification_ep, serial_state, sizeof(serial_state));
         notification_pending = false;
     }
-    if (endpoint(telemetry_ep) & transfer_tx) endpoint_status(telemetry_ep, 0U, 0U, transfer_tx);
-    if (now_ms - last_tx_ms >= 50U && (endpoint(telemetry_ep) & tx_mask) == tx_nak) {
-        send_frequency(frequency_millihz);
+    if (!session_reset && now_ms - last_tx_ms >= 50U && (telemetry_status & tx_mask) == tx_nak) {
+        send_telemetry(telemetry);
         last_tx_ms = now_ms;
     }
+}
+
+bool take_usb_session_reset()
+{
+    const bool reset = session_reset;
+    session_reset = false;
+    return reset;
+}
+
+bool take_usb_command(UsbCommand &command)
+{
+    if (session_reset) return false;
+    while (queue_count != 0U) {
+        command = commands[queue_head];
+        queue_head = (queue_head + 1U) % queue_capacity;
+        --queue_count;
+        // MODE moi huy lenh dat cu da vao hang doi nhung chua giao cho motor.
+        if (command.kind != UsbCommandKind::SetLevel || command.activation == requested_activation) return true;
+    }
+    return false;
 }

@@ -14,11 +14,16 @@ Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khở
 
 `source/web/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 16 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
 
-Board thật được nạp firmware C++ TIM1 đầy đủ trong `source/stm32/`, với EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. Firmware dùng HSI16 16 MHz, carrier 10 kHz, dead time 4 µs và ba mức 15/30/50 Hz mỗi chiều. Tần số thực thay đổi 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Web chạy mô hình TIM1 bằng JavaScript với ramp nhanh để quan sát mô phỏng.
+Firmware trong `source/stm32/` dùng EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. TIM1 dùng HSI16 16 MHz, carrier 10 kHz và dead time 4 µs. Board có 14 mức mỗi chiều, từ 3 đến 50 Hz, với ramp 10 Hz/s và khoảng nghỉ 200 ms ở 0 trước khi đổi chiều.
 
 ## Tần số live từ board
 
-Nạp firmware USB CDC trong `public/STM32Blink/`, khởi động board, rồi mở trang HTTPS trong Chrome hoặc Edge trên máy tính có cắm USB-C. Bấm **Kết nối STM32** và chọn cổng COM của board. Mục **Tần số điện từ board STM32** hiển thị số Hz nhận trực tiếp qua Web Serial. Nếu dữ liệu ngừng đến, ô tần số trở về dấu gạch ngang. Hai nút vật lý trên board chọn mức PWM. Các nút trên trang điều khiển mô phỏng CircuitJS.
+Nạp firmware USB CDC trong `public/STM32Blink/`, khởi động board, rồi mở trang HTTPS trong Chrome hoặc Edge. Bấm **Kết nối STM32** và chọn cổng COM.
+
+- **Nút trên board** dùng PB0/PB1 để đổi mức. Mô phỏng nhận mức đặt, chiều và tần số điện đang phát từ board.
+- **Nút mô phỏng** gửi lệnh Tăng/Giảm từ web. Board xác nhận mức rồi web cập nhật mô phỏng theo dữ liệu trả về.
+
+Đổi nguồn điều khiển đưa board về 0. Trong chế độ **Nút mô phỏng**, nếu ngắt USB hoặc mất liên lạc 750 ms, board tắt PWM và trở lại **Nút trên board**. Ô tần số hiển thị dấu gạch ngang khi dữ liệu ngừng đến.
 
 Mỗi bo gate driver có hai kênh cách ly độc lập. Nguồn lý tưởng A2415S cấp +15 V và COM cho HCPL-3120, COM nối emitter tương ứng. Điện trở đầu vào LED trong mạch STM32 là 180 Ω cho mức logic 3,3 V. Điện trở gate là 8,2 Ω. Bus DC mô phỏng 300 V. Những giá trị linh kiện này thuộc mô hình.
 
@@ -37,7 +42,7 @@ Bảng đầy đủ trên web tại `#stm32-pinmap` ghi số giắc P1/P2, tên 
 | WL | PB15 / B15 | P1.8 | 28 | TIM1_CH3N AF4 |
 | Tăng | PB0 / B0 | P2.9 | 17 | Input pull-up, nhấn nối GND |
 | Giảm | PB1 / B1 | P2.10 | 18 | Input pull-up, nhấn nối GND |
-| LED 7 mức | PC6 / C6 | P1.9 | 29 | Output, mức cao bật LED |
+| LED báo mức | PC6 / C6 | P1.9 | 29 | Output, mức cao bật LED |
 | KEY trên board | PC13 / C13 | P2.24 | 2 | Input pull-down, nhấn mức cao |
 | BOOT0 | PB8 / B8 | P1.23 | 46 | Nút chọn boot |
 | RESET | PG10/NRST | P2.19 | 7 | Nhấn kéo xuống GND |
@@ -48,11 +53,11 @@ PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối CO
 
 Đối chiếu sơ đồ QFN48 V1.0 và bảng 12–13 của datasheet ST trong kho hãng. [WeAct Studio](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
 
-## 29 nấc tần số mô phỏng
+## 29 nấc tần số
 
 Mô phỏng khởi động ở mức 0. Mỗi lần bấm **Tăng** hoặc **Giảm** dịch một nấc trong dải −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận. Chọn mức khác 0 sẽ chạy mô phỏng ngay. Khi về mức 0, sáu ngõ PWM tắt ngay và rotor giảm tốc theo quán tính. Bấm **Đặt lại** để đưa mô phỏng về trạng thái ban đầu ở mức 0.
 
-Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Dải 1 kHz dùng để khảo sát mô hình. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở.
+Khi đồng bộ board, các nấc mỗi chiều là 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 và 50 Hz. Mô phỏng độc lập dùng dải 30 đến 1.000 Hz. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở.
 
 ## Chế độ xem
 

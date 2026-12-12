@@ -9,7 +9,18 @@ const button = {
 };
 const frequency = {textContent: '—'};
 const status = {textContent: 'Chưa kết nối USB.'};
+const modeSwitch = {
+  checked: false, disabled: true,
+  addEventListener(_type, listener) { this.change = listener; },
+};
+const visibility = {
+  hidden: false,
+  addEventListener(_type, listener) { this.change = listener; },
+};
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const commands = [];
+let state;
 let device;
 let stream;
 let closeCount = 0;
@@ -21,25 +32,27 @@ function usbPort() {
       start(controller) { stream = controller; },
       cancel() { ++cancelCount; },
     }),
+    writable: new WritableStream({write(chunk) { commands.push(decoder.decode(chunk)); }}),
     async open(options) { assert.deepEqual(options, {baudRate: 115200}); },
     async close() {
       assert.equal(this.readable.locked, false);
+      assert.equal(this.writable.locked, false);
       ++closeCount;
     },
   };
 }
 
-attachStm32LiveFrequency({button, frequency, status});
+attachStm32LiveFrequency({button, frequency, status, modeSwitch});
 assert.equal(button.disabled, true);
 
-attachStm32LiveFrequency({
+const controls = attachStm32LiveFrequency({
   serial: {
     async requestPort() {
       if (!device) throw new DOMException('Selection canceled', 'NotFoundError');
       return device;
     },
   },
-  button, frequency, status,
+  button, frequency, status, modeSwitch, visibility, onState(next) { state = next; },
 });
 await button.click();
 assert.equal(status.textContent, 'Chưa chọn cổng STM32.');
@@ -57,6 +70,9 @@ assert.equal(frequency.textContent, '—');
 stream.enqueue(encoder.encode('123\r\nSTM32G431,4294967296\n' + 'x'.repeat(100)));
 await setImmediate();
 assert.equal(frequency.textContent, '15,123 Hz');
+assert.equal(modeSwitch.disabled, true);
+assert.equal(controls.setLevel(1), false);
+assert.deepEqual(commands, []);
 stream.enqueue(encoder.encode('STM32G431,123\n'));
 await setImmediate();
 assert.equal(frequency.textContent, '15,123 Hz');
@@ -78,9 +94,50 @@ assert.equal(button.disabled, false);
 device = usbPort();
 reading = button.click();
 await setImmediate();
-stream.enqueue(encoder.encode('STM32G431,501\n'));
+const receive = async line => {
+  stream.enqueue(encoder.encode(line + '\n'));
+  await setImmediate();
+};
+await receive('STM32G431,2,F,-14,-50000');
+assert.deepEqual(state.sample, {mode: 'F', level: -14, milliHz: -50000});
+assert.equal(frequency.textContent, '50 Hz');
+assert.equal(modeSwitch.disabled, false);
+assert.equal(controls.setLevel(1), false);
+await receive('STM32G431,2,F,15,50000\nSTM32G431,2,F,14,50001');
+assert.equal(state.sample.level, -14);
+
+modeSwitch.checked = true;
+modeSwitch.change();
+assert.equal(controls.setLevel(1), false);
 await setImmediate();
+assert.deepEqual(commands, ['MODE,W\n']);
+await receive('STM32G431,2,F,-14,-50000');
+assert.equal(state.canSet, false);
+await receive('STM32G431,2,W,0,0');
+assert.equal(state.canSet, true);
+assert.equal(controls.setLevel(-1), true);
+assert.equal(controls.setLevel(-2), false);
+await setImmediate();
+assert.equal(commands.at(-1), 'SET,-1\n');
+await receive('STM32G431,2,W,-1,-501');
 assert.equal(frequency.textContent, '0,501 Hz');
+assert.equal(state.canSet, true);
+await setTimeout(215);
+assert.ok(commands.includes('PING\n'));
+
+visibility.hidden = true;
+visibility.change();
+await setImmediate();
+assert.equal(state.canSet, false);
+assert.equal(commands.at(-1), 'MODE,F\n');
+await receive('STM32G431,2,F,0,0');
+visibility.hidden = false;
+assert.equal(modeSwitch.checked, false);
+assert.equal(controls.setLevel(1), false);
+await receive('STM32G431,2,W,0,0');
+assert.equal(commands.at(-1), 'MODE,F\n');
+assert.equal(state.canSet, false);
+
 stream.error(new DOMException('Device lost', 'NetworkError'));
 await reading;
 assert.equal(closeCount, 2);

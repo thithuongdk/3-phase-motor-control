@@ -1,5 +1,5 @@
 /*
- * WEACT STM32G431CBU6 / QFN48 - Dieu khien 7 muc bang TIM1 SVPWM.
+ * WEACT STM32G431CBU6 / QFN48 - Dieu khien 29 muc bang TIM1 SVPWM.
  *
  * NGO VAO
  *   PB0 / B0 / P2.9  / pad 17 : nut TANG, nhan noi GND, pull-up noi.
@@ -23,14 +23,15 @@
  *   PC6 / C6 / P1.9 / pad 29 : LED xanh co san, muc cao bat LED.
  *   LED bao muc DAT. Tan so PWM dang chuyen dan co the chua dat muc nay.
  *   0 tat lien tuc. Am sang 25%, duong sang 75% chu ky.
- *   Do lon 1/2/3 dung chu ky 2000/1000/500 ms.
+ *   Chu ky LED giam tu 3000 den 500 ms theo do lon muc.
  *
  * QUY UOC DIEU KHIEN
- *   -3/-2/-1: 50/30/15 Hz nghich. +1/+2/+3: 15/30/50 Hz thuan.
+ *   Muc am chay nghich, muc duong chay thuan. Moi chieu tu 3 den 50 Hz.
  *   Hai nut di tung muc, chong doi 30 ms. Giu nut chi doi mot muc.
  *   Muc 0 tat ngay ca sau ngo. Tang/giam tan so toi da 10 Hz/s.
  *   Doi chieu ha tan so ve 0, tat PWM va nghi 200 ms truoc chieu moi.
  *   TIM1 tu tao H/L bo sung va dead time 4 us. Carrier doi xung 10 kHz.
+ *   Khoi dong o mode nut vat ly, muc 0. Mode web can heartbeat qua USB.
  *
  * LUONG CHAY
  *   HSI16 -> GPIO low -> TIM1/preload -> noi AF -> NVIC -> SysTick.
@@ -79,11 +80,16 @@ constexpr uint32_t led_pin = 1U << 6;
 // SysTick so huu buttons, TIM1 so huu motor/prepared. Khong dung chung cac struct.
 static volatile int requested_level;
 static volatile uint32_t milliseconds;
-static volatile uint32_t applied_frequency_millihz;
+static volatile int32_t applied_frequency_millihz;
+static volatile uint32_t web_activation;
+// Main ghi du lieu truoc kind. SysTick lay toi da mot lenh moi ms.
+static volatile UsbCommandKind pending_usb_kind;
+static volatile int8_t pending_usb_level;
+static volatile uint32_t pending_usb_activation;
 static BlinkState buttons;
 static MotorState motor;
 static bool prepared;
-static uint32_t prepared_frequency_millihz;
+static int32_t prepared_frequency_millihz;
 // Hai EXTI cung uu tien, khong chen nhau. Bo dem tang tren moi canh.
 // SysTick so sanh the he thay vi doc/xoa co, tranh mat canh khi bi chen ngat.
 static volatile uint32_t button_generation;
@@ -99,6 +105,9 @@ extern "C" __attribute__((noreturn)) void Fault_Handler(void)
     (void)RCC_AHB2ENR;
     tim1->bdtr &= ~timer_main_output;
     force_pwm_low(gpio_a, gpio_b);
+    requested_level = 0;
+    applied_frequency_millihz = 0;
+    web_activation = 0;
     GPIOC_BSRR = led_pin << 16;
     for (;;) __asm volatile ("wfi");
 }
@@ -126,10 +135,14 @@ extern "C" void SysTick_Handler(void)
     }
     // Dung muc da chup khi EXTI bao canh. Moi ms xac nhan on dinh 30 ms
     // va tinh pha LED. GPIO chi duoc doc lai khi nut co canh moi.
+    const UsbCommand command = {pending_usb_kind, pending_usb_level, pending_usb_activation};
+    pending_usb_kind = UsbCommandKind::None;
     blink_update(&buttons, ++milliseconds,
                  (sampled_button_levels & 1U) == 0U,
-                 (sampled_button_levels & 2U) == 0U);
+                 (sampled_button_levels & 2U) == 0U,
+                 command);
     requested_level = buttons.level;
+    web_activation = buttons.web_activation;
     // Lenh 0 co hieu luc ngay, ke ca khi duty moi dang cho nap tu preload.
     if (buttons.level == 0) {
         tim1->bdtr &= ~timer_main_output;
@@ -147,7 +160,8 @@ extern "C" void TIM1_UP_TIM16_IRQHandler(void)
     // CCR cua khung truoc vua nap tu preload. MOE phai bat de co tin hieu ra.
     applied_frequency_millihz = (tim1->bdtr & timer_main_output) != 0U ?
         prepared_frequency_millihz : 0U;
-    prepared_frequency_millihz = motor.frequency_millihz;
+    const int32_t next_frequency = int32_t(motor.frequency_millihz);
+    prepared_frequency_millihz = motor.forward ? next_frequency : -next_frequency;
     // Neu mot update moi da toi, CPU da vuot ngan sach 100 us cua khung nay.
     if ((tim1->sr & 1U) != 0U) Fault_Handler();
 }
@@ -200,7 +214,27 @@ int main(void)
     SYSTICK_CTRL = 7U;
     const bool usb_ready = start_usb_telemetry();
     for (;;) {
-        if (usb_ready) service_usb_telemetry(milliseconds, applied_frequency_millihz);
+        if (usb_ready) {
+            const uint32_t now = milliseconds;
+            const uint32_t activation = web_activation;
+            const UsbTelemetry telemetry = {
+                activation != 0, int8_t(requested_level), applied_frequency_millihz, activation
+            };
+            // Khong xuat snapshot neu SysTick vua cap nhat mode hoac muc.
+            if (now == milliseconds) service_usb_telemetry(now, telemetry);
+
+            // Mat phien USB huy ca lenh da xep cho nhung chua vao SysTick.
+            if (take_usb_session_reset()) {
+                pending_usb_kind = UsbCommandKind::SessionReset;
+            } else if (pending_usb_kind == UsbCommandKind::None) {
+                UsbCommand command;
+                if (take_usb_command(command)) {
+                    pending_usb_level = command.level;
+                    pending_usb_activation = command.activation;
+                    pending_usb_kind = command.kind;
+                }
+            }
+        }
         __asm volatile ("wfi");
     }
 }

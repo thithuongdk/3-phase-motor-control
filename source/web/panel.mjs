@@ -1,16 +1,20 @@
 // Diem vao giao dien web, xu ly nut Tang/Giam va so lieu rotor.
 // Mo hinh PWM va firmware dung clock timer HSI16 16 MHz.
-import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,maxElectricalHz} from './stm32-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,maxElectricalHz,
+  boardMaxElectricalHz,boardSpeedSteps} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 import {attachStm32LiveFrequency} from './stm32-live.mjs';
 
 const byId=id=>document.getElementById(id);
-attachStm32LiveFrequency({
+let link={connected:false};
+const usbControls=attachStm32LiveFrequency({
   serial:navigator.serial,
   button:byId('stm32-connect'),
   frequency:byId('stm32-live-frequency'),
   status:byId('stm32-live-status'),
+  modeSwitch:byId('stm32-source'),
+  onState:syncBoard,
 });
 const canvas=byId('circuit');
 const schematic=byId('schematic');
@@ -18,7 +22,9 @@ const poles=byId('poles');
 const increase=byId('increase');
 const decrease=byId('decrease');
 let level=0;
-const desiredForward=()=>level>=0;
+const selectedLevel=()=>link.sample?.level??level;
+const independent=()=>!link.connected||link.sample?.mode===null;
+const desiredForward=()=>selectedLevel()>=0;
 const frequencyChart=byId('frequency-chart');
 const inertia=byId('inertia');
 
@@ -37,7 +43,7 @@ const fourDecimalFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:4,m
 const wallSecondsFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
 const rpmText=rpm=>rpmFormat.format(rpm)+' RPM';
 const synchronousRpm=hz=>rpmText(120*hz/motorPoles());
-const commandHz=()=>Math.abs(levelFrequency(level));
+const commandHz=()=>Math.abs(levelFrequency(selectedLevel(),link.sample?.mode?boardSpeedSteps:undefined));
 const emittedHz=()=>controller.running?controller.hz:0;
 const schematicTab=byId('schematic-tab');
 const transformTab=byId('transform-tab');
@@ -140,15 +146,34 @@ function updatePace(time) {
   }
 }
 
+function syncBoard(next) {
+  const before=selectedLevel();
+  const wasIndependent=independent();
+  if(link.connected!==next.connected) level=0;
+  link=next;
+  if(wasIndependent!==independent()) clearFrequencyTrace();
+  if(before!==selectedLevel()) {
+    stopTiming();
+    if(sim&&controller&&selectedLevel()!==0) startTiming();
+  }
+  updateControls();
+}
+
 function updateControls() {
-  const ready=Boolean(controller&&motor);
-  decrease.disabled=!ready||level===-maxSpeedLevel;
-  increase.disabled=!ready||level===maxSpeedLevel;
-  const levelLabel=level===0?'0 · Dừng':(level>0?'+':'−')+Math.abs(level)+(level>0?' · Thuận':' · Nghịch');
-  byId('setpoint').textContent=levelLabel;
+  const current=selectedLevel();
+  const ready=Boolean(controller&&motor&&(independent()||link.canSet));
+  decrease.disabled=!ready||current===-maxSpeedLevel;
+  increase.disabled=!ready||current===maxSpeedLevel;
+  const levelLabel=current===0?'0 · Dừng':(current>0?'+':'−')+Math.abs(current)+(current>0?' · Thuận':' · Nghịch');
+  if(byId('setpoint').textContent!==levelLabel) byId('setpoint').textContent=levelLabel;
   byId('level-frequency').textContent=rpmFormat.format(commandHz())+' Hz';
   if(controller) {
-    controller.setSpeed(commandHz(),desiredForward());
+    if(independent()) controller.setSpeed(commandHz(),desiredForward());
+    else {
+      const reference=(link.sample?.milliHz??0)/1000;
+      // Board da ramp va bao tan so dang phat. Mo hinh dung truc tiep mau nay.
+      controller.setSpeed(Math.abs(reference),reference>=0,true);
+    }
     recordTelemetry(sim.getTime());
   }
   refreshReadouts();
@@ -156,8 +181,13 @@ function updateControls() {
 
 function changeLevel(increment) {
   if(!sim||!controller||!motor) return;
-  const next=Math.max(-maxSpeedLevel,Math.min(maxSpeedLevel,level+increment));
-  if(next===level) return;
+  const current=selectedLevel();
+  const next=Math.max(-maxSpeedLevel,Math.min(maxSpeedLevel,current+increment));
+  if(next===current) return;
+  if(!independent()) {
+    if(link.canSet) usbControls.setLevel(next);
+    return;
+  }
   stopTiming();
   level=next;
   if(level!==0) startTiming();
@@ -172,7 +202,8 @@ function refreshReadouts() {
   byId('frequency-command').textContent=commandHz()+' Hz';
   byId('sync-rpm').textContent=synchronousRpm(output);
   let state;
-  if(level===0) state='Mức 0 · PWM tắt';
+  if(link.connected&&!link.sample) state='Đang chờ dữ liệu board';
+  else if(selectedLevel()===0) state='Mức 0 · PWM tắt';
   else if(controller.forward!==desiredForward()) state='Đang giảm tần số để đảo chiều';
   else state=controller.running?(controller.forward?'Đang phát PWM thuận':'Đang phát PWM nghịch'):'Chờ phát PWM';
   byId('state').textContent=state;
@@ -190,7 +221,7 @@ function refreshReadouts() {
     solver.textContent=reason?'CircuitJS đã dừng · '+reason:'CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.';
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart,frequencyHistory,time,maxElectricalHz);
+  drawFrequencyPlot(frequencyChart,frequencyHistory,time,independent()?maxElectricalHz:boardMaxElectricalHz);
 }
 
 function renderRotor(now) {
@@ -238,6 +269,7 @@ byId('expand').addEventListener('click',async()=>{
 });
 byId('exit-schematic').addEventListener('click',()=>{if(document.fullscreenElement) void document.exitFullscreen();});
 byId('reset').addEventListener('click',()=>{
+  usbControls.releaseControl();
   if(sim) {
     sim.setSimRunning(false);
     sim.ontimestep=sim.onreset=sim.onanalyze=undefined;

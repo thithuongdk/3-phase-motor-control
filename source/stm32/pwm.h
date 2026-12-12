@@ -2,6 +2,7 @@
 #define WEACT_PWM_H
 
 #include <stdint.h>
+#include "motor_levels.h"
 
 // HSI16 cap truc tiep cho TIM1. Dem len/xuong 800 tick tao chu ky 100 us.
 // CKD = 0 nen DTG = 64 tao dead time 64 / 16 MHz = 4 us.
@@ -69,12 +70,12 @@ static inline uint32_t phase_increment(uint32_t frequency_millihz)
            (frequency_millihz * 49673U + 50000U) / 100000U;
 }
 
-// Goi dung mot lan moi chu ky PWM. Nut bam chi cung cap muc dat -3..+3.
+// Goi dung mot lan moi chu ky PWM. Lenh muc dat nam trong -14..+14.
 // Muc 0 tat ngay. Khi doi chieu truc tiep, ha tan so ve 0 va nghi 200 ms.
 static inline PwmPlan update_motor(MotorState *state, int level)
 {
     PwmPlan plan;
-    if (level == 0 || level < -3 || level > 3) {
+    if (level == 0 || !valid_motor_level(level)) {
         if (state->frequency_millihz != 0) state->coast_frames = reversal_coast_frames;
         state->frequency_millihz = 0;
         state->phase = 0;
@@ -84,7 +85,6 @@ static inline PwmPlan update_motor(MotorState *state, int level)
 
     const bool wanted_forward = level > 0;
     const uint32_t magnitude = wanted_forward ? level : -level;
-    constexpr uint32_t frequencies[4] = {0, 15000, 30000, 50000};
 
     // Doi huong chi khi da het tan so cu va ket thuc khoang nghi.
     if (state->frequency_millihz == 0) {
@@ -94,7 +94,7 @@ static inline PwmPlan update_motor(MotorState *state, int level)
         }
         state->forward = wanted_forward;
     }
-    const uint32_t target = state->forward == wanted_forward ? frequencies[magnitude] : 0U;
+    const uint32_t target = state->forward == wanted_forward ? motor_level_millihz[magnitude] : 0U;
     if (state->frequency_millihz < target) ++state->frequency_millihz;
     else if (state->frequency_millihz > target) --state->frequency_millihz;
     if (state->frequency_millihz == 0) {
