@@ -51,11 +51,11 @@ Firmware C++ dung TIM1 phat PWM doi xung 10 kHz, dead time 4 us tren PA8/PA9/PA1
 
 Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -14..+14. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
 
-Tan so board moi chieu gom 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 va 50 Hz. Tan so chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
+Tan so board va mo phong moi chieu gom 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 va 1.000 Hz. Tan so board chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
 
 LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Chu ky ngan dan khi do lon muc tang.
 
-Web mo phong cung cac chan PWM va dead time, dung ramp nhanh de quan sat bo giai. Tren 50 Hz, mo hinh giu bien do dien ap o muc co so. File BIN/HEX/ELF hien tai la ban PWM day du.
+Web mo phong cung cac chan PWM va dead time, dung ramp nhanh o che do doc lap. Tren 50 Hz, firmware va mo hinh giu bien do dien ap o muc co so.
 
 Sau khi nap firmware, mo web bang Chrome hoac Edge tren may tinh, bam **Ket noi STM32** va chon cong COM cua board. Doi nguon dieu khien dua board ve 0. Neu mat ket noi khi dung nut mo phong, firmware dua PWM ve 0 va tra quyen cho nut tren board.
 

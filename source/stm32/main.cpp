@@ -26,7 +26,8 @@
  *   Chu ky LED giam tu 3000 den 500 ms theo do lon muc.
  *
  * QUY UOC DIEU KHIEN
- *   Muc am chay nghich, muc duong chay thuan. Moi chieu tu 3 den 50 Hz.
+ *   Muc am chay nghich, muc duong chay thuan. Moi chieu tu 30 den 1000 Hz.
+ *   Bien do V/f giu o muc co so tu 50 Hz tro len.
  *   Hai nut di tung muc, chong doi 30 ms. Giu nut chi doi mot muc.
  *   Muc 0 tat ngay ca sau ngo. Tang/giam tan so toi da 10 Hz/s.
  *   Doi chieu ha tan so ve 0, tat PWM va nghi 200 ms truoc chieu moi.

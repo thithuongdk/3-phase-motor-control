@@ -11,6 +11,7 @@ constexpr uint32_t pwm_frequency_hz = 10000U;
 constexpr uint16_t pwm_reload = 800U;
 constexpr uint16_t pwm_dead_ticks = 64U;
 constexpr uint16_t reversal_coast_frames = 2000U; // 200 ms o 10 kHz.
+constexpr int32_t vf_base_millihz = 50000;
 static_assert(timer_clock_hz / (2U * pwm_reload) == pwm_frequency_hz, "PWM frequency");
 
 // Trang thai chi do ngat TIM1 so huu. Don vi tan so la milli-Hz.
@@ -63,11 +64,15 @@ static inline int32_t sine_q15(uint32_t phase)
 }
 
 // Lam tron frequency * 2^32 / (1000 * 10000) bang phep tinh 32 bit.
-// He so 429.49673 co sai so nho hon 1 LSB pha trong dai 0..50 Hz.
+// He so 429.49673 co sai so nho hon 1 LSB pha trong dai 0..1000 Hz.
 static inline uint32_t phase_increment(uint32_t frequency_millihz)
 {
-    return frequency_millihz * 429U +
-           (frequency_millihz * 49673U + 50000U) / 100000U;
+    // Tach tich phan le tai moi 50000 mHz de giu tich duoi 2^32.
+    // Moi khoi gop 49673/2 LSB, can giu ca nua LSB khi lam tron.
+    const uint32_t coarse = (frequency_millihz / 50000U) * 49673U;
+    const uint32_t fine = (frequency_millihz % 50000U) * 49673U;
+    return frequency_millihz * 429U + coarse / 2U +
+           (fine + (coarse % 2U) * 50000U + 50000U) / 100000U;
 }
 
 // Goi dung mot lan moi chu ky PWM. Lenh muc dat nam trong -14..+14.
@@ -118,10 +123,12 @@ static inline PwmPlan update_motor(MotorState *state, int level)
     const int32_t common = -(minimum + maximum) / 2;
     const int32_t reference[3] = {u + common, v + common, w + common};
 
-    // Chen common-mode SVPWM va tang bien do theo V/f den 50 Hz.
-    // modulation toi da 0.9. Moi tich trung gian deu vua trong int32_t.
+    // Tang bien do theo V/f den 50 Hz, sau do giu modulation toi da 0.9.
+    // Gioi han tan so tinh bien do truoc khi nhan de tich vua trong int32_t.
+    const int32_t frequency = int32_t(state->frequency_millihz);
+    const int32_t voltage_frequency = frequency < vf_base_millihz ? frequency : vf_base_millihz;
     for (unsigned int i = 0; i < 3; ++i) {
-        const int32_t scaled = reference[i] * int32_t(state->frequency_millihz) / 50000;
+        const int32_t scaled = reference[i] * voltage_frequency / vf_base_millihz;
         plan.compare[i] = uint16_t(pwm_reload / 2 + scaled * 360 / 32768);
     }
     plan.enabled = true;

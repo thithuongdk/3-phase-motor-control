@@ -5,11 +5,13 @@ var deadTime = 4e-6;
 var logicVoltage = 3.3;
 var names = ["PA8_UH", "PB13_UL", "PA9_VH", "PB14_VL", "PA10_WH", "PB15_WL"];
 var speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1e3]);
-var boardSpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
+var v2SpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
 var maxSpeedLevel = speedSteps.length;
 var maxElectricalHz = speedSteps[maxSpeedLevel - 1];
-var boardMaxElectricalHz = boardSpeedSteps[maxSpeedLevel - 1];
 var turn = 2 * Math.PI;
+function speedStepsForFirmware(version) {
+  return version === 2 ? v2SpeedSteps : speedSteps;
+}
 function levelFrequency(level2, steps = speedSteps) {
   if (!Number.isInteger(level2) || Math.abs(level2) > maxSpeedLevel) throw new Error("Invalid speed level");
   if (level2 === 0) return 0;
@@ -468,7 +470,7 @@ function createTransformView(panel) {
 }
 
 // source/web/stm32-live.mjs
-var boardFrame = /^STM32G431,2,([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,5})\r?$/;
+var boardFrame = /^STM32G431,([23]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
 var legacyFrame = /^STM32G431,([0-9]{1,10})\r?$/;
 var sampleTimeout = 1500;
 var commandTimeout = 400;
@@ -478,11 +480,12 @@ var hzFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
 function parseFrame(line) {
   const match = boardFrame.exec(line);
   if (match) {
-    const [, mode, levelText, frequencyText] = match;
+    const [, versionText, mode, levelText, frequencyText] = match;
+    const version = Number(versionText);
     const level2 = Number(levelText);
     const milliHz = Number(frequencyText);
-    if (Math.abs(level2) <= maxSpeedLevel && Math.abs(milliHz) <= boardMaxElectricalHz * 1e3) {
-      return { mode, level: level2, milliHz };
+    if (Math.abs(level2) <= maxSpeedLevel && Math.abs(milliHz) <= speedStepsForFirmware(version).at(-1) * 1e3) {
+      return { version, mode, level: level2, milliHz };
     }
   }
   const legacy = legacyFrame.exec(line);
@@ -745,7 +748,8 @@ var fourDecimalFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 
 var wallSecondsFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 var rpmText = (rpm) => rpmFormat.format(rpm) + " RPM";
 var synchronousRpm = (hz) => rpmText(120 * hz / motorPoles());
-var commandHz = () => Math.abs(levelFrequency(selectedLevel(), link.sample?.mode ? boardSpeedSteps : void 0));
+var activeSpeedSteps = () => speedStepsForFirmware(link.sample?.version);
+var commandHz = () => Math.abs(levelFrequency(selectedLevel(), activeSpeedSteps()));
 var emittedHz = () => controller.running ? controller.hz : 0;
 var schematicTab = byId("schematic-tab");
 var transformTab = byId("transform-tab");
@@ -909,7 +913,7 @@ function refreshReadouts() {
     solver.textContent = reason ? "CircuitJS \u0111\xE3 d\u1EEBng \xB7 " + reason : "CircuitJS \u0111ang t\u1EA1m d\u1EEBng. D\xF9ng Run / Stop trong khung m\xF4 ph\u1ECFng \u0111\u1EC3 ti\u1EBFp t\u1EE5c.";
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart, frequencyHistory, time, independent() ? maxElectricalHz : boardMaxElectricalHz);
+  drawFrequencyPlot(frequencyChart, frequencyHistory, time, activeSpeedSteps().at(-1));
 }
 function renderRotor(now) {
   const elapsed = lastRotorFrame === void 0 ? 0 : Math.min(now - lastRotorFrame, 100);

@@ -1,6 +1,6 @@
-import {boardMaxElectricalHz, maxSpeedLevel} from './stm32-runtime.mjs';
+import {maxSpeedLevel, speedStepsForFirmware} from './stm32-runtime.mjs';
 
-const boardFrame = /^STM32G431,2,([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,5})\r?$/;
+const boardFrame = /^STM32G431,([23]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
 const legacyFrame = /^STM32G431,([0-9]{1,10})\r?$/;
 const sampleTimeout = 1500;
 const commandTimeout = 400;
@@ -11,11 +11,12 @@ const hzFormat = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 3});
 function parseFrame(line) {
   const match = boardFrame.exec(line);
   if (match) {
-    const [, mode, levelText, frequencyText] = match;
+    const [, versionText, mode, levelText, frequencyText] = match;
+    const version = Number(versionText);
     const level = Number(levelText);
     const milliHz = Number(frequencyText);
-    if (Math.abs(level) <= maxSpeedLevel && Math.abs(milliHz) <= boardMaxElectricalHz * 1000) {
-      return {mode, level, milliHz};
+    if (Math.abs(level) <= maxSpeedLevel && Math.abs(milliHz) <= speedStepsForFirmware(version).at(-1) * 1000) {
+      return {version, mode, level, milliHz};
     }
   }
   const legacy = legacyFrame.exec(line);

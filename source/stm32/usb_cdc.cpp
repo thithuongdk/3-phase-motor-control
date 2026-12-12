@@ -565,7 +565,7 @@ uint8_t *append_signed(uint8_t *output, int32_t value)
 
 void send_telemetry(const UsbTelemetry &telemetry)
 {
-    constexpr uint8_t prefix[] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ',', '2', ','};
+    constexpr uint8_t prefix[] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ',', '3', ','};
     uint8_t frame[32];
     uint8_t *out = frame;
     for (const uint8_t byte : prefix) *out++ = byte;

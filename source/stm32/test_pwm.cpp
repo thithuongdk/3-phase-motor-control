@@ -20,10 +20,13 @@ static void check_plan(const PwmPlan &plan)
 static void reach_level(MotorState *motor, int level)
 {
     constexpr uint32_t expected_hz[] = {
-        0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50
+        0, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000
     };
     const uint32_t target = 1000U * expected_hz[level < 0 ? -level : level];
-    for (uint32_t i = 0; i < 55000U; ++i) {
+    const uint32_t start = motor->frequency_millihz;
+    const uint32_t change = start < target ? target - start : start - target;
+    const uint32_t frames = change + motor->coast_frames + 1U;
+    for (uint32_t i = 0; i < frames; ++i) {
         const uint32_t previous = motor->frequency_millihz;
         const PwmPlan plan = update_motor(motor, level);
         check_plan(plan);
@@ -94,11 +97,11 @@ int main(void)
     assert(motor.frequency_millihz == 0);
     for (int level = -1; level >= -motor_level_limit; --level) reach_level(&motor, level);
 
-    // Doi truc tiep -14 sang +14 can ha 50 Hz ve 0, nghi du 200 ms.
-    for (unsigned int i = 0; i < 50000U; ++i) {
+    // Doi truc tiep -14 sang +14 can ha 1000 Hz ve 0, nghi du 200 ms.
+    for (unsigned int i = 0; i < motor_max_millihz; ++i) {
         const PwmPlan plan = update_motor(&motor, motor_level_limit);
         assert(!motor.forward);
-        assert(plan.enabled == (i != 49999U));
+        assert(plan.enabled == (i + 1U != motor_max_millihz));
     }
     assert(motor.frequency_millihz == 0 && motor.coast_frames == 2000);
     for (unsigned int i = 0; i < 2000U; ++i) assert(!update_motor(&motor, motor_level_limit).enabled);
@@ -108,23 +111,38 @@ int main(void)
     reach_level(&motor, 1); // Giam muc cung phai dung ramp 10 Hz/s.
     reach_level(&motor, motor_level_limit);
 
-    // Kiem tra toan vong dien, duty cac pha va sai so noi suy sin.
+    // Kiem tra pha moi khung tren toan dai bang cong thuc 64 bit tren PC.
+    for (uint32_t frequency = 0; frequency <= motor_max_millihz; ++frequency) {
+        const uint64_t rounded = (uint64_t(frequency) * 42949673U + 50000U) / 100000U;
+        assert(phase_increment(frequency) == rounded);
+    }
+
+    // So duty cung goc dien o 50 va 1000 Hz. Bien do phai dung o muc co so.
+    MotorState base_motor{50000U, 0, 0, true};
+    const uint32_t base_increment = phase_increment(base_motor.frequency_millihz);
+    const uint32_t max_increment = phase_increment(motor_max_millihz);
     for (uint32_t i = 0; i < 65536U; ++i) {
         const uint32_t angle = i << 16;
         assert(fabs(sine_q15(angle) - 32767 * sin(i * 6.283185307179586 / 65536)) < 4);
-        motor.phase = angle;
+        base_motor.phase = angle - base_increment;
+        motor.phase = angle - max_increment;
+        const PwmPlan base_plan = update_motor(&base_motor, 2);
         const PwmPlan plan = update_motor(&motor, motor_level_limit);
+        assert(base_motor.phase == angle && motor.phase == angle);
+        assert(base_plan.enabled && plan.enabled);
         check_plan(plan);
         uint16_t minimum = plan.compare[0], maximum = plan.compare[0];
-        for (const uint16_t compare : plan.compare) {
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const uint16_t compare = plan.compare[phase];
+            assert(compare == base_plan.compare[phase]);
             if (compare < minimum) minimum = compare;
             if (compare > maximum) maximum = compare;
         }
         assert(minimum + maximum >= 799 && minimum + maximum <= 801);
     }
-    const double measured_hz = double(phase_increment(50000U)) * pwm_frequency_hz / 4294967296.0;
-    assert(fabs(measured_hz - 50.0) < 0.00001);
+    const double measured_hz = double(max_increment) * pwm_frequency_hz / 4294967296.0;
+    assert(fabs(measured_hz - 1000.0) < 0.00001);
     assert(!update_motor(&motor, motor_level_limit + 1).enabled && motor.frequency_millihz == 0);
     assert(!update_motor(&motor, -motor_level_limit - 1).enabled);
-    puts("PASS: 6 GPIO AF routes, EXTI edges, TIM1 timing/dead time, preload start/stop, all levels, ramps, reversal coast, full-angle SVPWM, frequency");
+    puts("PASS: 6 GPIO AF routes, EXTI edges, TIM1 timing, PWM preload, 29 levels, ramps, reversal, 1 kHz phase and 50 Hz voltage cap");
 }

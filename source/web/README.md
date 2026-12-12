@@ -14,7 +14,7 @@ Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khở
 
 `source/web/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 16 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
 
-Firmware trong `source/stm32/` dùng EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. TIM1 dùng HSI16 16 MHz, carrier 10 kHz và dead time 4 µs. Board có 14 mức mỗi chiều, từ 3 đến 50 Hz, với ramp 10 Hz/s và khoảng nghỉ 200 ms ở 0 trước khi đổi chiều.
+Firmware trong `source/stm32/` dùng EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. TIM1 dùng HSI16 16 MHz, carrier 10 kHz và dead time 4 µs. Board có 14 mức mỗi chiều, từ 30 đến 1.000 Hz, với ramp 10 Hz/s và khoảng nghỉ 200 ms ở 0 trước khi đổi chiều.
 
 ## Tần số live từ board
 
@@ -57,7 +57,7 @@ PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối CO
 
 Mô phỏng khởi động ở mức 0. Mỗi lần bấm **Tăng** hoặc **Giảm** dịch một nấc trong dải −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận. Chọn mức khác 0 sẽ chạy mô phỏng ngay. Khi về mức 0, sáu ngõ PWM tắt ngay và rotor giảm tốc theo quán tính. Bấm **Đặt lại** để đưa mô phỏng về trạng thái ban đầu ở mức 0.
 
-Khi đồng bộ board, các nấc mỗi chiều là 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 và 50 Hz. Mô phỏng độc lập dùng dải 30 đến 1.000 Hz. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở.
+Board dùng firmware hiện tại và mô phỏng đều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở. Trang web dùng đúng bảng nấc 3–50 Hz khi kết nối với firmware USB phiên bản 2.
 
 ## Chế độ xem
 

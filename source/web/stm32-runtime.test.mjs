@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import {createSTM32, clockHz, deadTime, pwmPeriod,
-  speedSteps, boardSpeedSteps, boardMaxElectricalHz, levelFrequency, maxSpeedLevel, maxElectricalHz} from './stm32-runtime.mjs';
+  speedSteps, speedStepsForFirmware, levelFrequency, maxSpeedLevel, maxElectricalHz} from './stm32-runtime.mjs';
 
 assert.deepEqual(speedSteps, [30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
 assert.equal(maxSpeedLevel, 14);
 assert.equal(levelFrequency(maxSpeedLevel), maxElectricalHz);
 const signedSteps = Array.from({length: 29}, (_, index) => levelFrequency(index - 14));
 assert.deepEqual(signedSteps, [...speedSteps].reverse().map(frequency => -frequency).concat(0, speedSteps));
-assert.equal(boardSpeedSteps.length, maxSpeedLevel);
-assert.deepEqual(boardSpeedSteps, [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
-assert.equal(levelFrequency(-maxSpeedLevel, boardSpeedSteps), -boardMaxElectricalHz);
+assert.equal(speedStepsForFirmware(3), speedSteps);
+assert.equal(speedStepsForFirmware(2).length, maxSpeedLevel);
+assert.equal(levelFrequency(-maxSpeedLevel, speedStepsForFirmware(3)), -1000);
+assert.equal(levelFrequency(-maxSpeedLevel, speedStepsForFirmware(2)), -50);
 for (const invalid of [NaN, Infinity, -15, -0.1, 14.5, 15]) {
   assert.throws(() => levelFrequency(invalid), /Invalid speed level/);
 }
@@ -74,8 +75,8 @@ assert.equal(mirror.hz, 15.123);
 assert.equal(mirror.forward, true);
 mirror.setSpeed(0, true, true);
 assert.equal(mirror.gates, 0);
-mirror.setSpeed(3, false, true);
+mirror.setSpeed(1000, false, true);
 mirror.advance(clockHz * pwmPeriod);
-assert.equal(mirror.hz, 3);
+assert.equal(mirror.hz, 1000);
 assert.equal(mirror.forward, false);
 console.log('PASS board telemetry applied at the next PWM frame');

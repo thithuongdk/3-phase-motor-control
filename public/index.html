@@ -127,7 +127,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <button id="expand" type="button">Phóng to sơ đồ</button>
 <div class="values" aria-live="polite"><span>Tần số điện mô phỏng<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
 </section>
-<details class="help"><summary>29 mức tần số điện</summary><p>Mức âm quay nghịch, mức dương quay thuận, mức 0 tắt PWM. Khi đồng bộ qua USB, mỗi chiều dùng các nấc 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45 và 50 Hz. Mô phỏng độc lập có dải 30 đến 1.000 Hz mỗi chiều.</p><p>Chuyển nguồn điều khiển đưa board về mức 0. Khi chọn Nút mô phỏng, kết nối USB phải hoạt động để board tiếp tục nhận lệnh.</p></details>
+<details class="help"><summary>29 mức tần số điện</summary><p>Mức âm quay nghịch, mức dương quay thuận, mức 0 tắt PWM. Firmware và mô phỏng dùng cùng các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, bộ điều khiển giữ biên độ điện áp tham chiếu ở mức cơ sở.</p><p>Chuyển nguồn điều khiển đưa board về mức 0. Khi chọn Nút mô phỏng, kết nối USB phải hoạt động để board tiếp tục nhận lệnh.</p></details>
 <p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
 <p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
 <div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Chế độ xem mô phỏng">
@@ -299,7 +299,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <details class="component-guide" id="component-guide" open>
 <summary>STM32 và linh kiện công suất</summary>
 <p>Tra GPIO, chân giắc, alternate function và dây nối trong <a href="#stm32-pinmap">bảng map chân WeAct STM32G431CBU6</a>.</p>
-<p>TIM1 chạy HSI16 16 MHz, PWM đối xứng 10 kHz và dead time 4 µs. Board có 14 mức từ 3 đến 50 Hz mỗi chiều. Tần số tăng/giảm 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Mức 0 tắt ngay cả sáu ngõ. LED báo mức được chọn trong khi tần số đang chuyển dần. Tầng driver nối theo bảng chân ở trên.</p>
+<p>TIM1 chạy HSI16 16 MHz, PWM đối xứng 10 kHz và dead time 4 µs. Board có 14 mức từ 30 đến 1.000 Hz mỗi chiều. Tần số tăng/giảm 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Mức 0 tắt ngay cả sáu ngõ. LED báo mức được chọn trong khi tần số đang chuyển dần. Tầng driver nối theo bảng chân ở trên.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>

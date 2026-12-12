@@ -1,7 +1,6 @@
 // Diem vao giao dien web, xu ly nut Tang/Giam va so lieu rotor.
 // Mo hinh PWM va firmware dung clock timer HSI16 16 MHz.
-import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,maxElectricalHz,
-  boardMaxElectricalHz,boardSpeedSteps} from './stm32-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,speedStepsForFirmware} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 import {attachStm32LiveFrequency} from './stm32-live.mjs';
@@ -43,7 +42,8 @@ const fourDecimalFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:4,m
 const wallSecondsFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
 const rpmText=rpm=>rpmFormat.format(rpm)+' RPM';
 const synchronousRpm=hz=>rpmText(120*hz/motorPoles());
-const commandHz=()=>Math.abs(levelFrequency(selectedLevel(),link.sample?.mode?boardSpeedSteps:undefined));
+const activeSpeedSteps=()=>speedStepsForFirmware(link.sample?.version);
+const commandHz=()=>Math.abs(levelFrequency(selectedLevel(),activeSpeedSteps()));
 const emittedHz=()=>controller.running?controller.hz:0;
 const schematicTab=byId('schematic-tab');
 const transformTab=byId('transform-tab');
@@ -221,7 +221,7 @@ function refreshReadouts() {
     solver.textContent=reason?'CircuitJS đã dừng · '+reason:'CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.';
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart,frequencyHistory,time,independent()?maxElectricalHz:boardMaxElectricalHz);
+  drawFrequencyPlot(frequencyChart,frequencyHistory,time,activeSpeedSteps().at(-1));
 }
 
 function renderRotor(now) {
