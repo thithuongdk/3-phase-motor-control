@@ -1,41 +1,16 @@
 import assert from 'node:assert/strict';
-import {createSTM32, clockHz, deadTime, pwmPeriod, logicVoltage,
-  speedSteps, maxElectricalHz, stopVoltageLow, stopVoltageHigh, potentiometerHz} from './stm32-runtime.mjs';
+import {createSTM32, clockHz, deadTime, pwmPeriod,
+  speedSteps, levelFrequency, maxSpeedLevel, maxElectricalHz} from './stm32-runtime.mjs';
 
 assert.deepEqual(speedSteps, [30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
-const center = logicVoltage / 2;
-const halfStop = (stopVoltageHigh - stopVoltageLow) / 2;
-for (const voltage of [stopVoltageLow, 1.5, center, 1.8, stopVoltageHigh]) {
-  assert.equal(potentiometerHz(voltage, 100), 0);
-  assert.equal(potentiometerHz(voltage, -100), 0);
+assert.equal(maxSpeedLevel, 14);
+assert.equal(levelFrequency(maxSpeedLevel), maxElectricalHz);
+const signedSteps = Array.from({length: 29}, (_, index) => levelFrequency(index - 14));
+assert.deepEqual(signedSteps, [...speedSteps].reverse().map(frequency => -frequency).concat(0, speedSteps));
+for (const invalid of [NaN, Infinity, -15, -0.1, 14.5, 15]) {
+  assert.throws(() => levelFrequency(invalid), /Invalid speed level/);
 }
-assert.equal(potentiometerHz(0), -maxElectricalHz);
-assert.equal(potentiometerHz(logicVoltage), maxElectricalHz);
-for (const voltage of [NaN, Infinity, -Infinity, -.01, 3.31]) {
-  assert.equal(potentiometerHz(voltage, 100), 0);
-}
-assert.equal(potentiometerHz(stopVoltageHigh + .01), 0);
-assert.equal(potentiometerHz(stopVoltageHigh + .021), 30);
-assert.equal(potentiometerHz(stopVoltageHigh + .01, 30), 30);
-assert.equal(potentiometerHz(stopVoltageHigh, 30), 0);
-assert.equal(potentiometerHz(stopVoltageLow - .01), 0);
-assert.equal(potentiometerHz(stopVoltageLow - .021), -30);
-assert.equal(potentiometerHz(stopVoltageLow - .01, -30), -30);
-assert.equal(potentiometerHz(stopVoltageLow, -30), 0);
-for (let i = 0; i < speedSteps.length; ++i) {
-  const distance = halfStop + (i + .5) / speedSteps.length * (center - halfStop);
-  assert.equal(potentiometerHz(center + distance), speedSteps[i]);
-  assert.equal(potentiometerHz(center - distance), -speedSteps[i]);
-}
-let previousCommand = -1000;
-for (let i = 0; i <= 3300; ++i) {
-  const voltage = i / 1000;
-  const command = potentiometerHz(voltage);
-  assert.ok(command >= previousCommand);
-  assert.equal(command, -potentiometerHz(logicVoltage - voltage) || 0);
-  previousCommand = command;
-}
-console.log('PASS all 29 signed steps, monotonicity, symmetry, 20% stop band, 20mV hysteresis, invalid ADC input');
+console.log('PASS all 29 signed speed levels, stopped at level 0, invalid levels');
 
 const timer = createSTM32();
 let cycles = 0, previousMask = 0;

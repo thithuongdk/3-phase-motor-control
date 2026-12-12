@@ -1,4 +1,4 @@
-// Mo hinh PWM cho web doc lenh bien tro PA0.
+// Mo hinh PWM cho web doc muc toc do tu hai nut Tang/Giam.
 // Mat na gates giu thu tu UH, UL, VH, VL, WH, WL o bit 2..7.
 // Ten nguon names phai khop ExtVoltage trong public/stm32-inverter.circuitjs.
 // Mo hinh chuc nang TIM1 STM32G431, PWM doi xung va hai ngo H/L bo sung nhau.
@@ -9,10 +9,15 @@ export const deadTime = .000004;
 export const logicVoltage = 3.3;
 export const names = ['PA8_UH', 'PB13_UL', 'PA9_VH', 'PB14_VL', 'PA10_WH', 'PB15_WL'];
 export const speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
-export const maxElectricalHz = 1000;
-export const stopVoltageLow = 1.32;
-export const stopVoltageHigh = 1.98;
+export const maxSpeedLevel = speedSteps.length;
+export const maxElectricalHz = speedSteps[maxSpeedLevel - 1];
 const turn = 2 * Math.PI;
+
+export function levelFrequency(level) {
+  if (!Number.isInteger(level) || Math.abs(level) > maxSpeedLevel) throw new Error('Invalid speed level');
+  if (level === 0) return 0;
+  return Math.sign(level) * speedSteps[Math.abs(level) - 1];
+}
 
 export function createSTM32() {
   let cycles = 0, requestedHz = 0, requestedForward = true, hz = 0, angle = 0, forward = true;
@@ -105,19 +110,4 @@ export function createSTM32() {
     setSpeed,
     advance
   };
-}
-
-// RC va nhieu gan nguong dung co the lam doi chieu lap lai.
-// Can ra them 20 mV moi roi trang thai dung, nhung vao vung dung thi tat ngay.
-/** @param {number} voltage @param {number} [previousHz] */
-export function potentiometerHz(voltage, previousHz = 0) {
-  if (!Number.isFinite(voltage) || voltage < 0 || voltage > logicVoltage) return 0;
-  const center = logicVoltage / 2;
-  const distance = Math.abs(voltage - center);
-  const stopHalfWidth = (stopVoltageHigh - stopVoltageLow) / 2;
-  const releaseMargin = previousHz === 0 ? .02 : 0;
-  if (distance <= stopHalfWidth + releaseMargin + 1e-12) return 0;
-  const fraction = (distance - stopHalfWidth) / (center - stopHalfWidth);
-  const index = Math.min(speedSteps.length - 1, Math.floor(fraction * speedSteps.length + 1e-10));
-  return (voltage < center ? -1 : 1) * speedSteps[index];
 }

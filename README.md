@@ -1,6 +1,6 @@
 # WeAct STM32G431CBU6
 
-Mô hình web dùng biến trở PA0 để chọn nấc tần số điện và chiều quay. Vùng 1,32–1,98 V dừng (20% hành trình), phía dưới chọn nghịch và phía trên chọn thuận. Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200…1.000 Hz. Bấm Chạy để cho phép phát xung và Dừng để ngắt. Trên 50 Hz, mô hình giữ biên độ điện áp ở mức cơ sở. Firmware phần cứng vẫn dùng hai nút như mô tả trong source/stm32/.
+Hai nút **Tăng** và **Giảm** trên web chọn từng nấc tần số điện trong 29 nấc từ −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận và mức 0 dừng. Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Mô phỏng chạy ngay khi chọn mức khác 0. **Đặt lại** đưa mô phỏng về mức 0.
 
 Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Chú thích nguồn STM32 nằm trong sơ đồ con WEACT-G431, mở bằng cách bấm đúp board trong mạch. Chú thích 24 V → 15 V nằm trong các khối driver.
 
@@ -26,10 +26,10 @@ source/
     README.md                Dau day, build va nap
   web/                       Ma giao dien va mo hinh PWM trong trinh duyet
     panel.mjs                Diem vao giao dien
-    stm32-runtime.mjs        Mo hinh TIM1 va quy uoc LED
+    stm32-runtime.mjs        Mo hinh TIM1 va 29 nac tan so web
     transform-*.mjs          Bien doi UVW -> alpha-beta -> dq
     frequency-plot.mjs       Do thi tan so
-    stm32-runtime.test.mjs   Test mo hinh PWM va LED
+    stm32-runtime.test.mjs   Test mo hinh PWM va cac nac tan so
     circuitjs/               Nguon goc, commit va patch CircuitJS
 public/                      Cac tep Vercel phuc vu
   index.html                 Trang web
@@ -55,7 +55,7 @@ Muc -3/-2/-1 phat 50/30/15 Hz nghich, +1/+2/+3 phat 15/30/50 Hz thuan. Tan so ch
 
 LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Do lon 1/2/3 dung chu ky 2000/1000/500 ms. LED co the bao muc moi trong khi tan so PWM van dang chuyen dan.
 
-Web mo phong cung cac chan, muc va dead time, dung ramp nhanh de quan sat bo giai. Firmware vat ly dung ramp 10 Hz/s va khoang nghi 200 ms. File BIN/HEX/ELF hien tai la ban PWM day du.
+Web mo phong cung cac chan PWM va dead time, dung ramp nhanh de quan sat bo giai. Tren 50 Hz, mo hinh giu bien do dien ap o muc co so. File BIN/HEX/ELF hien tai la ban PWM day du.
 
 Firmware co USB CDC de gui tan so dien dang phat. Sau khi nap, mo web bang Chrome hoac Edge tren may tinh, bam **Ket noi STM32** va chon cong COM cua board. Trang web doc truc tiep tan so tu board qua cap USB-C.
 

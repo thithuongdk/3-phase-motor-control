@@ -12,7 +12,8 @@ h1{font-size:clamp(21px,2.3vw,32px);margin:0 0 5px;line-height:1.1;letter-spacin
 p{margin:0;color:#b6c3d8}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:11px 13px;border:1px solid #333d55;border-radius:10px;background:#141c2f}
 .control{display:grid;gap:4px;color:#d3def2;font-size:13px}.control strong{color:#f0f4fe}button{font:inherit;border:1px solid #5e7090;border-radius:6px;padding:7px 10px;background:#26334a;color:#f0f4fe}
-button{cursor:pointer}button:disabled{opacity:.6}#run{background:#7dd3fc;color:#082039;border-color:#7dd3fc;font-weight:700}#run[aria-pressed=true]{background:#f9c89f;border-color:#f9c89f}
+button{cursor:pointer}button:disabled{opacity:.6}
+.level-buttons{display:flex;align-items:center;gap:8px}.level-buttons output{min-width:8em;text-align:center;color:#f0f4fe;font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 .control select{font:inherit;padding:8px;border:1px solid #5e7090;border-radius:6px;background:#17253a;color:#f0f4fe}
 .usb-frequency{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:11px 13px;border:1px solid #385449;border-radius:10px;background:#111d22}
@@ -115,17 +116,15 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <button id="stm32-connect" type="button" disabled>Kết nối STM32</button>
 </section>
 <section class="controls" aria-label="Điều khiển mô phỏng STM32G431">
-<div id="pot-controls" class="control">
-<button id="pot-run" type="button" aria-pressed="false" disabled>Chạy</button>
-<p>Biến trở PA0 <strong id="pot-voltage">1,65 V</strong> · Nấc đặt <strong id="pot-frequency">0 Hz</strong></p>
-<p class="help">Vùng dừng 1,32–1,98 V. Phía dưới chọn nghịch, phía trên chọn thuận.</p>
-<p class="help">Kéo thanh “Biến trở PA0” bên phải khung CircuitJS. Trên điện thoại, bấm tay nắm ở cạnh phải khung để mở thanh điều khiển.</p>
+<div class="control">
+<strong>Tần số đặt · <span id="level-frequency">0 Hz</span></strong>
+<div class="level-buttons"><button id="decrease" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="increase" type="button" disabled>+ Tăng</button></div>
 </div>
 <button id="reset" disabled>Đặt lại</button>
 <button id="expand" type="button">Phóng to sơ đồ</button>
 <div class="values" aria-live="polite"><span>Tần số điện mô phỏng<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
 </section>
-<details class="help"><summary>Các nấc tần số điện của biến trở</summary><p>0 V → −1.000 Hz, giữa dải → dừng, 3,3 V → +1.000 Hz. Mỗi chiều dùng các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Dấu âm chỉ chiều nghịch.</p><p>Biến trở B10K nối 3V3–GND, con chạy qua 1 kΩ đến PA0 và tụ 100 nF xuống GND. Vùng dừng chiếm 20% hành trình. Để rời vùng dừng cần vượt thêm 20 mV nhằm tránh rung ở ngưỡng.</p><p>Dải đến 1 kHz dùng để khảo sát mô hình. Trên 50 Hz, điện áp tham chiếu giữ ở mức cơ sở, mô hình đi vào vùng yếu từ. Khi đảo chiều trực tiếp, tần số giảm về 0 trước khi tăng theo chiều mới.</p></details>
+<details class="help"><summary>29 mức tần số điện của mô phỏng</summary><p>Mỗi lần bấm Tăng hoặc Giảm đổi một mức từ −14 đến +14. Mức âm quay nghịch, mức dương quay thuận, mức 0 tắt PWM. Mỗi chiều dùng các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz.</p><p>Trên 50 Hz, mô hình giữ biên độ điện áp tham chiếu ở mức cơ sở.</p></details>
 <p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
 <p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
 <div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Chế độ xem mô phỏng">
@@ -222,7 +221,7 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
 </dl>
 <p>Web dùng ramp nhanh để quan sát mô phỏng. Firmware trên board dùng 10 Hz/s và khoảng nghỉ đảo chiều 200 ms.</p>
-<p>Đo từ lúc bấm <strong>Chạy</strong> khi biến trở chọn nấc khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
+<p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
 </section>
 <p class="help"><a href="STM32Blink/weact-g431-blink.bin" download>Firmware STM32 BIN</a> · <a href="STM32Blink/weact-g431-blink.hex" download>Firmware STM32 HEX</a> · <a href="STM32Blink/weact-g431-blink.elf" download>ELF debug</a></p>
 <p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a></p>
@@ -241,9 +240,8 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <tr><td>Tăng mức · firmware board</td><td>PB0 · B0</td><td>P2.9 · chân chip 17</td><td>Vào · GPIO pull-up · EXTI0</td><td>Một chân nút Tăng. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
 <tr><td>Giảm mức · firmware board</td><td>PB1 · B1</td><td>P2.10 · chân chip 18</td><td>Vào · GPIO pull-up · EXTI1</td><td>Một chân nút Giảm. Chân còn lại nối GND. Nhấn = 0 V.</td></tr>
 <tr><td>LED báo 7 mức</td><td>PC6 · C6</td><td>P1.9 · chân chip 29</td><td>Ra · GPIO push-pull</td><td>LED xanh có sẵn trên board, sáng ở mức cao. Xem bảng thời gian LED C6 phía trên.</td></tr>
-<tr><td>Biến trở tốc độ</td><td>PA0 · A0</td><td>P2.20 · chân chip 8</td><td>Vào · ADC1_IN1</td><td>Con chạy B10K qua 1 kΩ, tụ 100 nF về GND. Hai đầu biến trở nối 3V3 và GND. Mô hình web dùng biến trở đặt nấc và chiều quay, dừng quanh 1,65 V.</td></tr>
 <tr><td>COM logic</td><td>GND</td><td>P1.3/P1.4 hoặc P2.3/P2.4</td><td>Mốc 0 V</td><td>COM đầu PWM của cả ba bo driver và GND của hai nút.</td></tr></tbody></table></div>
-<p class="connection-note">Sáu ngõ PWM dùng logic 0–3,3 V, tác động mức cao, đóng cắt 10 kHz và dead time 4 µs giữa H/L cùng pha. Chữ N trong CHxN chỉ kênh bù của timer. Mức 0 tắt cả sáu ngõ sau khi giảm tần số về 0.</p>
+<p class="connection-note">Sáu ngõ PWM dùng logic 0–3,3 V, tác động mức cao, đóng cắt 10 kHz và dead time 4 µs giữa H/L cùng pha. Chữ N trong CHxN chỉ kênh bù của timer. Mức 0 tắt cả sáu ngõ ngay.</p>
 <p>Hai nút Tăng/Giảm là nút nhấn thường hở lắp ngoài. Khi nhả, pull-up giữ PB0/PB1 ở 3,3 V. Khi nhấn, nút nối chân vào xuống GND. Firmware bắt cạnh nhấn/thả bằng ngắt EXTI0/EXTI1, chống dội 30 ms và mỗi lần nhấn đổi một mức trong −3…0…+3.</p>
 <p>UH/UL, VH/VL, WH/WL đi vào đầu PWM H/L của bo driver. Trên mỗi kênh, PWM đi qua điện trở đầu vào đến anode (chân 2) HCPL-3120, COM logic nối cathode (chân 3). Ngõ VO (chân 6/7) đi qua điện trở gate đến G của IGBT. VEE (chân 5) và COM nguồn cách ly của kênh nối emitter E tương ứng. Ba đầu công suất U/V/W của module nối ba pha motor.</p>
 <p class="connection-note">GND của STM32 là COM phía đầu vào PWM. Phía gate dùng mốc emitter riêng cho từng kênh cách ly. Bus DC 300 V thuộc tầng công suất. Nguồn A2415S trong mô hình dùng đầu vào 24 V riêng.</p>
@@ -288,17 +286,17 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <tr><td>13 / 14</td><td><code>A5</code> · PA5<small>GPIO tự do</small></td><td><code>A6</code> · PA6<small>GPIO tự do</small></td></tr>
 <tr><td>15 / 16</td><td><code>A3</code> · PA3<small>GPIO tự do</small></td><td><code>A4</code> · PA4<small>GPIO tự do</small></td></tr>
 <tr><td>17 / 18</td><td><code>A1</code> · PA1<small>GPIO tự do</small></td><td><code>A2</code> · PA2<small>GPIO tự do</small></td></tr>
-<tr><td>19 / 20</td><td><code>NRST</code> · NRST<small>RESET</small></td><td><code>A0</code> · PA0<small>ADC biến trở</small></td></tr>
+<tr><td>19 / 20</td><td><code>NRST</code> · NRST<small>RESET</small></td><td><code>A0</code> · PA0<small>ADC1_IN1</small></td></tr>
 <tr><td>21 / 22</td><td><code>C14</code> · PC14<small>LSE / SB1</small></td><td><code>C15</code> · PC15<small>LSE / SB2</small></td></tr>
 <tr><td>23 / 24</td><td><code>VB</code> · VB<small>Nguồn / tham chiếu</small></td><td><code>C13</code> · PC13<small>KEY</small></td></tr></tbody></table></div></div>
 <p>PC14/PC15 dùng thạch anh LSE 32,768 kHz, đường ra header phụ thuộc SB1/SB2. PA9/PA10 được phân công PWM, cần giữ đường USB-C UCPD qua SB3/SB5 ở trạng thái mặc định hở để dùng hai chân này độc lập. Thạch anh HSE 8 MHz dùng PF0/PF1 trên board.</p>
-<p>Mô hình web đặt tốc độ bằng biến trở PA0. Firmware phần cứng hiện dùng hai nút ngoài PB0/PB1. Board thật đã được nạp firmware C++ phát sáu PWM TIM1, nhận hai nút PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Thông tin GPIO, chân chip và connector được đối chiếu với sơ đồ QFN48 V1.0 và datasheet STM32G431.</p>
+<p>Mô hình web chọn 29 mức bằng nút Tăng/Giảm. Firmware board chọn 7 mức bằng hai nút ngoài PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Thông tin GPIO, chân chip và connector được đối chiếu với sơ đồ QFN48 V1.0 và datasheet STM32G431.</p>
 <p><a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Hardware/QFN48/WeAct-STM32G431CxUxCoreBoard_V10_SchDoc.pdf">Sơ đồ WeAct QFN48 V1.0</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Doc/STM32G431xB_DS12589.pdf">Datasheet ST DS12589, bảng 12–13</a> · <a href="https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard/blob/master/Images/0.png">Ảnh board từ WeAct Studio</a></p>
 </section>
 <details class="component-guide" id="component-guide" open>
 <summary>STM32 và linh kiện công suất</summary>
 <p>Tra GPIO, chân giắc, alternate function và dây nối trong <a href="#stm32-pinmap">bảng map chân WeAct STM32G431CBU6</a>.</p>
-<p>Board thật đã được nạp firmware C++ phát sáu PWM TIM1, nhận hai nút PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Trang web mô phỏng bộ điều khiển và mạch công suất. TIM1 chạy HSI16 16 MHz, PWM đối xứng 10 kHz, dead time 4 µs. Ba mức mỗi chiều là 15/30/50 Hz. Tần số thực tăng/giảm 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Mức 0 tắt ngay cả sáu ngõ. LED báo mức được chọn trong khi tần số đang chuyển dần. Tầng driver nối theo bảng chân ở trên.</p>
+<p>Firmware board phát sáu PWM TIM1, nhận hai nút PB0/PB1 qua ngắt EXTI và dùng LED C6 báo mức đặt. Trang web mô phỏng bộ điều khiển và mạch công suất. TIM1 chạy HSI16 16 MHz, PWM đối xứng 10 kHz, dead time 4 µs. Ba mức của board mỗi chiều là 15/30/50 Hz. Tần số tăng/giảm 10 Hz/s, nghỉ 200 ms ở 0 trước khi đổi chiều. Mức 0 tắt ngay cả sáu ngõ. LED báo mức được chọn trong khi tần số đang chuyển dần. Tầng driver nối theo bảng chân ở trên.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>

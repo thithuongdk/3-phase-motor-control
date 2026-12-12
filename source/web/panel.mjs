@@ -1,6 +1,6 @@
-// Diem vao giao dien web, doc bien tro PA0 va so lieu rotor.
+// Diem vao giao dien web, xu ly nut Tang/Giam va so lieu rotor.
 // Mo hinh PWM va firmware dung clock timer HSI16 16 MHz.
-import {createSTM32,clockHz,names,logicVoltage,potentiometerHz,maxElectricalHz} from './stm32-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,maxElectricalHz} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 import {attachStm32LiveFrequency} from './stm32-live.mjs';
@@ -15,9 +15,10 @@ attachStm32LiveFrequency({
 const canvas=byId('circuit');
 const schematic=byId('schematic');
 const poles=byId('poles');
-const potRun=byId('pot-run');
-let potVoltage=logicVoltage/2, potHz=0, potEnabled=false;
-const desiredForward=()=>potHz>=0;
+const increase=byId('increase');
+const decrease=byId('decrease');
+let level=0;
+const desiredForward=()=>level>=0;
 const frequencyChart=byId('frequency-chart');
 const inertia=byId('inertia');
 
@@ -36,7 +37,7 @@ const fourDecimalFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:4,m
 const wallSecondsFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
 const rpmText=rpm=>rpmFormat.format(rpm)+' RPM';
 const synchronousRpm=hz=>rpmText(120*hz/motorPoles());
-const commandHz=()=>potEnabled?Math.abs(potHz):0;
+const commandHz=()=>Math.abs(levelFrequency(level));
 const emittedHz=()=>controller.running?controller.hz:0;
 const schematicTab=byId('schematic-tab');
 const transformTab=byId('transform-tab');
@@ -72,10 +73,6 @@ function clearFrequencyTrace() {
 }
 
 function startTiming() {
-  if(commandHz()===0) {
-    byId('frequency-delay').textContent=byId('rotor-delay').textContent='Dưới ngưỡng chạy';
-    return;
-  }
   startup={forward:desiredForward(),target:commandHz(),sim:sim.getTime(),wall:performance.now(),frequencyPending:true,rotorPending:true};
   byId('frequency-delay').textContent=byId('rotor-delay').textContent='Đang đo…';
 }
@@ -143,32 +140,39 @@ function updatePace(time) {
   }
 }
 
-function applyCommand() {
-  controller.setSpeed(commandHz(),desiredForward());
-}
-
 function updateControls() {
-  potRun.disabled=!controller||!motor;
-  potRun.textContent=potEnabled?'Dừng':'Chạy';
-  potRun.setAttribute('aria-pressed',String(potEnabled));
-  if(startup&&(commandHz()===0||commandHz()!==startup.target||startup.forward!==desiredForward())) stopTiming();
+  const ready=Boolean(controller&&motor);
+  decrease.disabled=!ready||level===-maxSpeedLevel;
+  increase.disabled=!ready||level===maxSpeedLevel;
+  const levelLabel=level===0?'0 · Dừng':(level>0?'+':'−')+Math.abs(level)+(level>0?' · Thuận':' · Nghịch');
+  byId('setpoint').textContent=levelLabel;
+  byId('level-frequency').textContent=rpmFormat.format(commandHz())+' Hz';
   if(controller) {
-    applyCommand();
+    controller.setSpeed(commandHz(),desiredForward());
     recordTelemetry(sim.getTime());
   }
   refreshReadouts();
 }
+
+function changeLevel(increment) {
+  if(!sim||!controller||!motor) return;
+  const next=Math.max(-maxSpeedLevel,Math.min(maxSpeedLevel,level+increment));
+  if(next===level) return;
+  stopTiming();
+  level=next;
+  if(level!==0) startTiming();
+  updateControls();
+}
+
 function refreshReadouts() {
   if(!sim||!controller) return;
-  byId('pot-voltage').textContent=Number.isFinite(potVoltage)?rpmFormat.format(Number(potVoltage.toFixed(2)))+' V':'—';
-  byId('pot-frequency').textContent=(potHz>0?'+':'')+rpmFormat.format(potHz)+' Hz';
   byId('target-rpm').textContent=synchronousRpm(commandHz());
   const output=emittedHz();
   byId('actual').textContent=byId('frequency-output').textContent=rpmFormat.format(Number(output.toFixed(1)))+' Hz';
   byId('frequency-command').textContent=commandHz()+' Hz';
   byId('sync-rpm').textContent=synchronousRpm(output);
   let state;
-  if(commandHz()===0) state=potEnabled?'Vùng dừng · PWM tắt':'Đã ngắt lệnh chạy';
+  if(level===0) state='Mức 0 · PWM tắt';
   else if(controller.forward!==desiredForward()) state='Đang giảm tần số để đảo chiều';
   else state=controller.running?(controller.forward?'Đang phát PWM thuận':'Đang phát PWM nghịch'):'Chờ phát PWM';
   byId('state').textContent=state;
@@ -215,11 +219,8 @@ function render(now) {
   }
   requestAnimationFrame(render);
 }
-potRun.addEventListener('click',()=>{
-  potEnabled=!potEnabled;
-  updateControls();
-  if(potEnabled) startTiming();
-});
+decrease.addEventListener('click',()=>changeLevel(-1));
+increase.addEventListener('click',()=>changeLevel(1));
 inertia.addEventListener('input',updateInertia);
 timeScale.addEventListener('input',updateTimeScale);
 poles.addEventListener('change',()=>{
@@ -237,13 +238,13 @@ byId('expand').addEventListener('click',async()=>{
 });
 byId('exit-schematic').addEventListener('click',()=>{if(document.fullscreenElement) void document.exitFullscreen();});
 byId('reset').addEventListener('click',()=>{
-  potEnabled=false;
   if(sim) {
     sim.setSimRunning(false);
     sim.ontimestep=sim.onreset=sim.onanalyze=undefined;
   }
   sim=controller=motor=undefined;
-  potRun.disabled=true;
+  level=0;
+  updateControls();
   byId('reset').disabled=true;
   byId('loading').textContent='Đang nạp CircuitJS và mô hình STM32…';
   byId('loading').hidden=false;
@@ -268,9 +269,7 @@ async function attach() {
         api.importCircuit(circuit,false);
         sim=api;
         function resetController() {
-          potEnabled=false;
-          potVoltage=logicVoltage/2;
-          potHz=0;
+          level=0;
           startup=undefined;
           clearFrequencyTrace();
           transformView.reset();
@@ -295,7 +294,7 @@ async function attach() {
           const current=findMotor();
           if(current!==motor) {
             motor=current;
-            potEnabled=false;
+            level=0;
             stopTiming();
             transformView.reset();
             rotorDisplayAngle=undefined;
@@ -312,14 +311,6 @@ async function attach() {
           const now=sim.getTime();
           if(now<lastTime) resetController();
           lastTime=now;
-          const voltage=sim.getNodeVoltage('PA0_ADC');
-          potVoltage=voltage;
-          const nextHz=potentiometerHz(potVoltage,potHz);
-          if(nextHz!==potHz) {
-            potHz=nextHz;
-            if(startup&&(commandHz()!==startup.target||startup.forward!==desiredForward())) stopTiming();
-            applyCommand();
-          }
           controller.advance(Math.round(now*clockHz));
           if(motor) transformView.sampleVoltage(now,motor,controller);
           const mask=controller.gates;

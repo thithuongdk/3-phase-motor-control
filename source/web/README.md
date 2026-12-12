@@ -2,9 +2,7 @@
 
 Web mô phỏng STM32G431CBU6 trên board WEACT-G431, ba bo gate driver A2415S + HCPL-3120, ba module nửa cầu SEMiX402GB066HDs và động cơ cảm ứng đấu tam giác. Triển khai production tại https://3-phase-motor-control.vercel.app/ qua GitHub và Vercel, phục vụ thư mục `public/`.
 
-Biến trở PA0 chọn cả nấc tần số và chiều quay. Khởi động và Reset yêu cầu bấm Chạy lại. Lệnh dừng tắt sáu PWM ngay, rotor giảm tốc theo quán tính.
-
-Tần số điện được chọn theo nấc biến trở đến 1.000 Hz mỗi chiều. Mô hình dùng V/f vòng hở, tăng/giảm tối đa 1,8 Hz mỗi chu kỳ PWM 100 µs. RPM đồng bộ được tính bằng `120 × f / số cực từ`. RPM rotor có độ trượt và được đọc từ CircuitJS.
+Hai nút **Tăng** và **Giảm** chọn tần số điện và chiều quay trong mô phỏng. Mô hình dùng V/f vòng hở, tăng/giảm tối đa 1,8 Hz mỗi chu kỳ PWM 100 µs. RPM đồng bộ được tính bằng `120 × f / số cực từ`. RPM rotor có độ trượt và được đọc từ CircuitJS.
 
 ## 12 cuộn stator
 
@@ -50,13 +48,11 @@ PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối CO
 
 Đối chiếu sơ đồ QFN48 V1.0 và bảng 12–13 của datasheet ST trong kho hãng. [WeAct Studio](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
 
-## Biến trở trên CircuitJS
+## 29 nấc tần số mô phỏng
 
-Web chỉ dùng biến trở PA0 để đặt tốc độ. Bấm **Chạy** rồi kéo thanh **Biến trở PA0** ở bên phải CircuitJS. Trên điện thoại, mở tay nắm cạnh phải trước. Biến trở khởi tạo ở giữa hành trình (1,65 V), tụ RC có cùng điện áp khởi tạo.
+Mô phỏng khởi động ở mức 0. Mỗi lần bấm **Tăng** hoặc **Giảm** dịch một nấc trong dải −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận. Chọn mức khác 0 sẽ chạy mô phỏng ngay. Khi về mức 0, sáu ngõ PWM tắt ngay và rotor giảm tốc theo quán tính. Bấm **Đặt lại** để đưa mô phỏng về trạng thái ban đầu ở mức 0.
 
-Vùng dừng 1,32–1,98 V chiếm 20% hành trình. Khi đã dừng, cần ra thêm 20 mV mới rời vùng dừng. Phía dưới chọn chiều nghịch, phía trên chọn chiều thuận. Mỗi chiều dùng nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Ngoài vùng dừng, các nấc chia đều theo hành trình biến trở, không theo khoảng cách Hz.
-
-Mạng lọc B10K / 1 kΩ / 100 nF nối nút PA0_ADC. Điện áp lỗi trả lệnh dừng. Nút Dừng và Reset hủy lệnh Chạy. Dải 1 kHz là giới hạn khảo sát web, V/f giữ biên độ ở mức cơ sở 50 Hz. PWM carrier là 10 kHz. Firmware phần cứng ở source/stm32/ hiện dùng hai nút.
+Mỗi chiều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz. Dải 1 kHz dùng để khảo sát mô hình. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở.
 
 ## Chế độ xem
 
@@ -75,5 +71,5 @@ npx --yes esbuild source/web/panel.mjs --bundle --format=esm --outfile=public/pa
 python3 -m http.server 5178 --directory public
 ```
 
-Test bộ điều khiển kiểm tra các nấc biến trở, vùng dừng và hysteresis, đảo chiều, dừng, khóa bù không chồng dẫn, dead time và đầu vào không hợp lệ. `source/web/circuitjs/CircuitJS-source.tar.gz` chứa nguồn CircuitJS gốc, `source/web/circuitjs/CircuitJS-rotor-layout.patch` chứa các thay đổi bộ giải, rotor và API. Giải nén, áp dụng patch, chạy `npm install` và `npm run build` trong thư mục `ts/` để build CircuitJS. Giấy phép nằm trong `public/licenses/`.
+Test bộ điều khiển kiểm tra các nấc tần số, đảo chiều, dừng, khóa bù không chồng dẫn, dead time và đầu vào không hợp lệ. `source/web/circuitjs/CircuitJS-source.tar.gz` chứa nguồn CircuitJS gốc, `source/web/circuitjs/CircuitJS-rotor-layout.patch` chứa các thay đổi bộ giải, rotor và API. Giải nén, áp dụng patch, chạy `npm install` và `npm run build` trong thư mục `ts/` để build CircuitJS. Giấy phép nằm trong `public/licenses/`.
 
