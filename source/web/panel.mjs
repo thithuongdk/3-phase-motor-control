@@ -17,6 +17,8 @@ const usbControls=attachStm32LiveFrequency({
 });
 const canvas=byId('circuit');
 const schematic=byId('schematic');
+const expandButton=byId('expand');
+const exitSchematic=byId('exit-schematic');
 const poles=byId('poles');
 const increase=byId('increase');
 const decrease=byId('decrease');
@@ -45,23 +47,50 @@ const synchronousRpm=hz=>rpmText(120*hz/motorPoles());
 const activeSpeedSteps=()=>speedStepsForFirmware(link.sample?.version);
 const commandHz=()=>Math.abs(levelFrequency(selectedLevel(),activeSpeedSteps()));
 const emittedHz=()=>controller.running?controller.hz:0;
+const dashboard=byId('dashboard');
+const tablist=byId('simulation-tabs');
 const schematicTab=byId('schematic-tab');
-const transformTab=byId('transform-tab');
-const tabs=[schematicTab,transformTab];
+const tabs=[...tablist.querySelectorAll('[role="tab"]')];
+const panelFor=tab=>byId(tab.getAttribute('aria-controls'));
 const transformPanel=byId('transforms');
 const transformView=createTransformView(transformPanel);
 
-function selectTab(tab) {
+function showTab(tab) {
+  dashboard.dataset.view=panelFor(tab).id;
   for(const button of tabs) {
     button.setAttribute('aria-selected',String(button===tab));
     button.tabIndex=button===tab?0:-1;
-    byId(button.getAttribute('aria-controls')).hidden=button!==tab;
+    panelFor(button).hidden=button!==tab;
   }
-  transformView.draw();
+  refreshReadouts();
+  if(!transformPanel.hidden) transformView.draw();
+}
+
+function selectTab(tab) {
+  const hash='#'+panelFor(tab).id;
+  if(location.hash!==hash) history.pushState(null,'',hash);
+  showTab(tab);
+  window.scrollTo(0,0);
+}
+
+function showLinkedTab() {
+  const target=byId(location.hash.slice(1));
+  const owner=target?.closest('[role="tabpanel"]');
+  const tab=tabs.find(button=>panelFor(button)===owner)??schematicTab;
+  showTab(tab);
+  if(owner&&target!==owner) {
+    const details=target.closest('details');
+    if(details) details.open=true;
+    requestAnimationFrame(()=>{
+      if(location.hash==='#'+target.id) target.scrollIntoView({block:'start'});
+    });
+  } else {
+    window.scrollTo(0,0);
+  }
 }
 
 for(const tab of tabs) tab.addEventListener('click',()=>selectTab(tab));
-byId('simulation-tabs').addEventListener('keydown',event=>{
+tablist.addEventListener('keydown',event=>{
   const index=tabs.indexOf(event.target);
   if(index<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
   event.preventDefault();
@@ -70,8 +99,8 @@ byId('simulation-tabs').addEventListener('keydown',event=>{
   selectTab(tabs[next]);
   tabs[next].focus();
 });
-document.querySelector('a[href="#scope-guide"]').addEventListener('click',()=>selectTab(schematicTab));
-selectTab(location.hash==='#transforms'?transformTab:schematicTab);
+window.addEventListener('hashchange',showLinkedTab);
+showLinkedTab();
 
 function clearFrequencyTrace() {
   frequencyHistory=[];
@@ -212,8 +241,8 @@ function refreshReadouts() {
   const rotor=motor?.getRotorState();
   const rpm=rotor?.rpm??0;
   const moving=Math.abs(rpm)>=rotorStopRpm;
-  byId('rpm').textContent=rotor?(moving?rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm)<10?2:0))):'0')+' RPM':'—';
-  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(controller.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):rpm>0?'Ngược chiều kim đồng hồ':'Cùng chiều kim đồng hồ';
+  byId('rpm').textContent=byId('rotor-rpm-reading').textContent=rotor?(moving?rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm)<10?2:0))):'0')+' RPM':'—';
+  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(controller.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):rpm>0?'Cùng chiều kim đồng hồ':'Ngược chiều kim đồng hồ';
   const solver=byId('solver');
   solver.hidden=sim.isRunning();
   if(!solver.hidden) {
@@ -230,11 +259,11 @@ function renderRotor(now) {
   if(!motor) return;
   const {angle,rpm}=motor.getRotorState();
   if(rotorDisplayAngle===undefined) {
-    rotorDisplayAngle=-angle*180/Math.PI%360;
+    rotorDisplayAngle=angle*180/Math.PI%360;
   } else if(Math.abs(rpm)>=rotorStopRpm&&sim.isRunning()) {
-    // Toc do hinh rotor duoc gioi han de de quan sat. CircuitJS ve goc co tu bo giai.
+    // Goc CSS duong quay theo chieu kim dong ho. Dung dau RPM tu bo giai.
     const displayRpm=Math.min(45,6+Math.abs(rpm)/40);
-    rotorDisplayAngle=(rotorDisplayAngle-Math.sign(rpm)*displayRpm*6*elapsed/1000)%360;
+    rotorDisplayAngle=(rotorDisplayAngle+Math.sign(rpm)*displayRpm*6*elapsed/1000)%360;
   } else {
     return;
   }
@@ -245,7 +274,7 @@ function render(now) {
   renderRotor(now);
   if(now-lastDisplayFrame>=100) {
     refreshReadouts();
-    transformView.draw();
+    if(!transformPanel.hidden) transformView.draw();
     lastDisplayFrame=now;
   }
   requestAnimationFrame(render);
@@ -258,16 +287,28 @@ poles.addEventListener('change',()=>{
   // Khoi dong lai mo hinh sau khi doi ti so giua goc dien va goc co.
   byId('reset').click();
 });
-byId('expand').addEventListener('click',async()=>{
+async function closeSchematic() {
+  schematic.classList.remove('expanded');
+  if(document.fullscreenElement===schematic) await document.exitFullscreen();
+  expandButton.focus();
+}
+
+expandButton.addEventListener('click',async()=>{
+  selectTab(schematicTab);
   try {
-    if(document.fullscreenElement) await document.exitFullscreen();
-    else {
-      selectTab(schematicTab);
-      await schematic.requestFullscreen();
-    }
-  } catch { canvas.focus(); }
+    await schematic.requestFullscreen();
+  } catch {
+    schematic.classList.add('expanded');
+  }
+  exitSchematic.focus();
 });
-byId('exit-schematic').addEventListener('click',()=>{if(document.fullscreenElement) void document.exitFullscreen();});
+exitSchematic.addEventListener('click',()=>void closeSchematic());
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&schematic.classList.contains('expanded')) void closeSchematic();
+});
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement&&document.activeElement===exitSchematic) expandButton.focus();
+});
 byId('reset').addEventListener('click',()=>{
   usbControls.releaseControl();
   if(sim) {

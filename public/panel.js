@@ -114,7 +114,7 @@ function createSTM32() {
 }
 
 // source/web/frequency-plot.mjs
-function drawFrequencyPlot(canvas2, history, elapsed, maxHz) {
+function drawFrequencyPlot(canvas2, history2, elapsed, maxHz) {
   const width = canvas2.clientWidth;
   const height = canvas2.clientHeight;
   if (!width || !height) return;
@@ -157,9 +157,9 @@ function drawFrequencyPlot(canvas2, history, elapsed, maxHz) {
     ctx.fillText((time * 1e3).toFixed(1), column, bottom + 15);
   }
   ctx.stroke();
-  const initial = history.findLast((sample) => sample.time <= start) ?? history[0];
+  const initial = history2.findLast((sample) => sample.time <= start) ?? history2[0];
   if (!initial) return;
-  const visible = history.filter((sample) => sample.time > start);
+  const visible = history2.filter((sample) => sample.time > start);
   function drawSeries(field, color, dash) {
     let value = initial[field];
     ctx.strokeStyle = color;
@@ -717,6 +717,8 @@ var usbControls = attachStm32LiveFrequency({
 });
 var canvas = byId("circuit");
 var schematic = byId("schematic");
+var expandButton = byId("expand");
+var exitSchematic = byId("exit-schematic");
 var poles = byId("poles");
 var increase = byId("increase");
 var decrease = byId("decrease");
@@ -751,21 +753,46 @@ var synchronousRpm = (hz) => rpmText(120 * hz / motorPoles());
 var activeSpeedSteps = () => speedStepsForFirmware(link.sample?.version);
 var commandHz = () => Math.abs(levelFrequency(selectedLevel(), activeSpeedSteps()));
 var emittedHz = () => controller.running ? controller.hz : 0;
+var dashboard = byId("dashboard");
+var tablist = byId("simulation-tabs");
 var schematicTab = byId("schematic-tab");
-var transformTab = byId("transform-tab");
-var tabs = [schematicTab, transformTab];
+var tabs = [...tablist.querySelectorAll('[role="tab"]')];
+var panelFor = (tab) => byId(tab.getAttribute("aria-controls"));
 var transformPanel = byId("transforms");
 var transformView = createTransformView(transformPanel);
-function selectTab(tab) {
+function showTab(tab) {
+  dashboard.dataset.view = panelFor(tab).id;
   for (const button of tabs) {
     button.setAttribute("aria-selected", String(button === tab));
     button.tabIndex = button === tab ? 0 : -1;
-    byId(button.getAttribute("aria-controls")).hidden = button !== tab;
+    panelFor(button).hidden = button !== tab;
   }
-  transformView.draw();
+  refreshReadouts();
+  if (!transformPanel.hidden) transformView.draw();
+}
+function selectTab(tab) {
+  const hash = "#" + panelFor(tab).id;
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  showTab(tab);
+  window.scrollTo(0, 0);
+}
+function showLinkedTab() {
+  const target = byId(location.hash.slice(1));
+  const owner = target?.closest('[role="tabpanel"]');
+  const tab = tabs.find((button) => panelFor(button) === owner) ?? schematicTab;
+  showTab(tab);
+  if (owner && target !== owner) {
+    const details = target.closest("details");
+    if (details) details.open = true;
+    requestAnimationFrame(() => {
+      if (location.hash === "#" + target.id) target.scrollIntoView({ block: "start" });
+    });
+  } else {
+    window.scrollTo(0, 0);
+  }
 }
 for (const tab of tabs) tab.addEventListener("click", () => selectTab(tab));
-byId("simulation-tabs").addEventListener("keydown", (event) => {
+tablist.addEventListener("keydown", (event) => {
   const index = tabs.indexOf(event.target);
   if (index < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   event.preventDefault();
@@ -774,8 +801,8 @@ byId("simulation-tabs").addEventListener("keydown", (event) => {
   selectTab(tabs[next]);
   tabs[next].focus();
 });
-document.querySelector('a[href="#scope-guide"]').addEventListener("click", () => selectTab(schematicTab));
-selectTab(location.hash === "#transforms" ? transformTab : schematicTab);
+window.addEventListener("hashchange", showLinkedTab);
+showLinkedTab();
 function clearFrequencyTrace() {
   frequencyHistory = [];
   nextTelemetryTime = 0;
@@ -904,8 +931,8 @@ function refreshReadouts() {
   const rotor = motor?.getRotorState();
   const rpm = rotor?.rpm ?? 0;
   const moving = Math.abs(rpm) >= rotorStopRpm;
-  byId("rpm").textContent = rotor ? (moving ? rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm) < 10 ? 2 : 0))) : "0") + " RPM" : "\u2014";
-  byId("rotor-status").textContent = !rotor ? "Thi\u1EBFu m\xF4 h\xECnh \u0111\u1ED9ng c\u01A1" : !moving ? controller.running && sim.isRunning() ? "\u0110ang kh\u1EDFi \u0111\u1ED9ng" : "\u0110\u1EE9ng y\xEAn" : rpm > 0 ? "Ng\u01B0\u1EE3c chi\u1EC1u kim \u0111\u1ED3ng h\u1ED3" : "C\xF9ng chi\u1EC1u kim \u0111\u1ED3ng h\u1ED3";
+  byId("rpm").textContent = byId("rotor-rpm-reading").textContent = rotor ? (moving ? rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm) < 10 ? 2 : 0))) : "0") + " RPM" : "\u2014";
+  byId("rotor-status").textContent = !rotor ? "Thi\u1EBFu m\xF4 h\xECnh \u0111\u1ED9ng c\u01A1" : !moving ? controller.running && sim.isRunning() ? "\u0110ang kh\u1EDFi \u0111\u1ED9ng" : "\u0110\u1EE9ng y\xEAn" : rpm > 0 ? "C\xF9ng chi\u1EC1u kim \u0111\u1ED3ng h\u1ED3" : "Ng\u01B0\u1EE3c chi\u1EC1u kim \u0111\u1ED3ng h\u1ED3";
   const solver = byId("solver");
   solver.hidden = sim.isRunning();
   if (!solver.hidden) {
@@ -921,10 +948,10 @@ function renderRotor(now) {
   if (!motor) return;
   const { angle, rpm } = motor.getRotorState();
   if (rotorDisplayAngle === void 0) {
-    rotorDisplayAngle = -angle * 180 / Math.PI % 360;
+    rotorDisplayAngle = angle * 180 / Math.PI % 360;
   } else if (Math.abs(rpm) >= rotorStopRpm && sim.isRunning()) {
     const displayRpm = Math.min(45, 6 + Math.abs(rpm) / 40);
-    rotorDisplayAngle = (rotorDisplayAngle - Math.sign(rpm) * displayRpm * 6 * elapsed / 1e3) % 360;
+    rotorDisplayAngle = (rotorDisplayAngle + Math.sign(rpm) * displayRpm * 6 * elapsed / 1e3) % 360;
   } else {
     return;
   }
@@ -934,7 +961,7 @@ function render(now) {
   renderRotor(now);
   if (now - lastDisplayFrame >= 100) {
     refreshReadouts();
-    transformView.draw();
+    if (!transformPanel.hidden) transformView.draw();
     lastDisplayFrame = now;
   }
   requestAnimationFrame(render);
@@ -946,19 +973,26 @@ timeScale.addEventListener("input", updateTimeScale);
 poles.addEventListener("change", () => {
   byId("reset").click();
 });
-byId("expand").addEventListener("click", async () => {
+async function closeSchematic() {
+  schematic.classList.remove("expanded");
+  if (document.fullscreenElement === schematic) await document.exitFullscreen();
+  expandButton.focus();
+}
+expandButton.addEventListener("click", async () => {
+  selectTab(schematicTab);
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else {
-      selectTab(schematicTab);
-      await schematic.requestFullscreen();
-    }
+    await schematic.requestFullscreen();
   } catch {
-    canvas.focus();
+    schematic.classList.add("expanded");
   }
+  exitSchematic.focus();
 });
-byId("exit-schematic").addEventListener("click", () => {
-  if (document.fullscreenElement) void document.exitFullscreen();
+exitSchematic.addEventListener("click", () => void closeSchematic());
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && schematic.classList.contains("expanded")) void closeSchematic();
+});
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.activeElement === exitSchematic) expandButton.focus();
 });
 byId("reset").addEventListener("click", () => {
   usbControls.releaseControl();

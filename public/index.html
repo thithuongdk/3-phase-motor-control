@@ -7,31 +7,35 @@
 <title>WeAct STM32G431 · Nghịch lưu IGBT ba pha</title>
 <style>
 :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1020;color:#f0f4fe}
-*{box-sizing:border-box}body{margin:0;min-height:100vh}main{padding:18px 24px 14px;display:grid;gap:12px}
-h1{font-size:clamp(21px,2.3vw,32px);margin:0 0 5px;line-height:1.1;letter-spacing:-.025em}
-p{margin:0;color:#b6c3d8}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.project-credits{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 0;font-size:13px}
-.project-credits dt{color:#b6c3d8}.project-credits dd{margin:2px 0 0;color:#f0f4fe;font-weight:650}
-.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:11px 13px;border:1px solid #333d55;border-radius:10px;background:#141c2f}
+*{box-sizing:border-box}body{margin:0}
+main{min-height:100vh;min-height:100dvh;padding:12px clamp(10px,2vw,24px);display:flex;flex-direction:column;gap:10px}
+main[data-view="circuit-panel"]{height:100vh;height:100dvh;overflow:hidden}
+h1{font-size:clamp(22px,2.35vw,32px);margin:0;line-height:1.1;letter-spacing:-.025em}
+p{margin:0;color:#b6c3d8}.top{display:flex;justify-content:space-between;gap:7px 24px;align-items:center;flex-wrap:wrap;padding:3px 0}
+.project-credits{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:12px}
+.project-credits dt{color:#b6c3d8}.project-credits dd{margin:0;color:#f0f4fe;font-size:13px;font-weight:650}
+.dashboard-toolbar{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:7px 10px;border:1px solid #333d55;border-radius:8px;background:#141c2f;min-width:0}
+.control-actions{display:flex;gap:5px;flex-wrap:wrap}
 .control{display:grid;gap:4px;color:#d3def2;font-size:13px}.control strong{color:#f0f4fe}button{font:inherit;border:1px solid #5e7090;border-radius:6px;padding:7px 10px;background:#26334a;color:#f0f4fe}
 button{cursor:pointer}button:disabled{opacity:.6}
-.level-buttons{display:flex;align-items:center;gap:8px}.level-buttons output{min-width:8em;text-align:center;color:#f0f4fe;font-variant-numeric:tabular-nums}
+.level-buttons{display:flex;align-items:center;gap:6px}.level-buttons output{min-width:7em;text-align:center;color:#f0f4fe;font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 .control select{font:inherit;padding:8px;border:1px solid #5e7090;border-radius:6px;background:#17253a;color:#f0f4fe}
-.usb-frequency{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:11px 13px;border:1px solid #385449;border-radius:10px;background:#111d22}
-.usb-frequency h2{margin:0 0 4px;font-size:15px}.usb-frequency p{font-size:13px}.usb-frequency strong{color:#86efac;font-size:25px;font-variant-numeric:tabular-nums;white-space:nowrap}.usb-frequency button{margin-left:auto}
-.usb-source{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;color:#d3eadd;font-size:13px;cursor:pointer}.usb-source .direction-track{width:56px;flex-shrink:0}
-#stm32-source:checked+.direction-track::before{transform:translateX(26px);background:#86efac}#stm32-source:focus-visible+.direction-track{outline:2px solid #7dd3fc;outline-offset:2px}#stm32-source:disabled+.direction-track{opacity:.55}
-.stator{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}.stator span{border:1px solid currentColor;border-radius:8px;padding:5px;font-size:12px}.stator .u{color:#67e8f9}.stator .v{color:#fbbf24}.stator .w{color:#c4b5fd}
+.usb-frequency{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:7px 10px;border:1px solid #385449;border-radius:8px;background:#111d22;min-width:0}
+.usb-reading{display:flex;align-items:baseline;gap:8px;min-width:0}
+.usb-frequency h2{margin:0;font-size:13px}.usb-frequency p{font-size:12px}.usb-frequency strong{color:#86efac;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.usb-source{display:inline-flex;align-items:center;gap:6px;color:#d3eadd;font-size:12px;cursor:pointer}.usb-source .direction-track{width:42px;height:24px;flex-shrink:0}.usb-source .direction-track::before{width:16px;height:16px}
+#stm32-source:checked+.direction-track::before{transform:translateX(18px);background:#86efac}#stm32-source:focus-visible+.direction-track{outline:2px solid #7dd3fc;outline-offset:2px}#stm32-source:disabled+.direction-track{opacity:.55}
+.stator{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}.stator span{border:1px solid currentColor;border-radius:6px;padding:3px 4px;font-size:12px}.stator .u{color:#67e8f9}.stator .v{color:#fbbf24}.stator .w{color:#c4b5fd}
 .direction-track{position:relative;height:30px;border:1px solid #71839c;border-radius:16px;background:#26334a}.direction-track::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#7dd3fc}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.values{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#b6c3d8;margin-left:auto}.values strong{display:block;color:#f0f4fe}
-.workspace{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px;align-items:start}
-.workspace-main{min-width:0}
-.simulation-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #38505a}
-.simulation-tabs button{background:transparent;border-color:transparent;border-radius:6px 6px 0 0;color:#c1d2e3}
+.values{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;flex-basis:100%;padding-top:5px;border-top:1px solid #333d55;font-size:12px;color:#b6c3d8}.values strong{color:#f0f4fe;font-variant-numeric:tabular-nums}
+.dashboard-panels{flex:1;min-width:0;min-height:0}
+.simulation-tabs{position:sticky;top:0;z-index:1;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #38505a;background:#0b1020}
+.simulation-tabs button{padding:7px clamp(7px,1.1vw,16px);background:transparent;border-color:transparent;border-radius:6px 6px 0 0;color:#c1d2e3;font-size:14px}
 .simulation-tabs button[aria-selected=true]{background:#162436;border-color:#38505a;border-bottom-color:#7dd3fc;color:#f0f4fe;font-weight:650}
-.simulation-tabs button:focus-visible,#time-scale:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+.simulation-tabs button:focus-visible,#time-scale:focus-visible{outline:2px solid #7dd3fc;outline-offset:-2px}
 .transform-panel{container-type:inline-size;border:1px solid #38505a;border-radius:8px;background:#0b1325;padding:14px;display:grid;gap:12px;font-size:13px}
 .transform-panel h2{font-size:clamp(17px,2.1vw,24px);margin:0}
 .transform-tools{display:flex;align-items:end;gap:12px 18px;flex-wrap:wrap}
@@ -52,10 +56,10 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 .transform-readouts strong{color:#e0eaf9}
 .transform-explain{font-size:13px;line-height:1.45}
 @container (max-width:680px){.transform-flow{grid-template-columns:1fr;gap:16px}.transform-card:not(:last-child)::after{content:'↓';top:auto;right:calc(50% - 7px);bottom:-17px}.transform-card canvas{height:220px}}
-.motor-card{padding:18px 16px;display:grid;gap:12px;justify-items:center;text-align:center;border:1px solid #385449;border-radius:10px;background:#111d22}
-.motor-card h2{font-size:18px;color:#86efac;margin:0}
-.rotor-housing{width:162px;aspect-ratio:1;display:grid;place-items:center;border:2px solid #66837b;border-radius:50%;box-shadow:inset 0 0 0 9px #243933,inset 0 0 0 12px #455e56;background:#132125}
-.rotor-face{width:118px;aspect-ratio:1;border-radius:50%;position:relative;border:4px solid #9bc3b4;background:conic-gradient(from -19deg,#9ad8bd 0deg 38deg,#243531 38deg 100deg,#618d7e 100deg 140deg,#243531 140deg 220deg,#618d7e 220deg 260deg,#243531 260deg 360deg)}
+.motor-card{padding:12px;display:grid;gap:9px;justify-items:center;text-align:center;border:1px solid #385449;border-radius:8px;background:#111d22;min-width:0}
+.motor-card h2{font-size:16px;color:#86efac;margin:0}
+.rotor-housing{width:clamp(96px,19vh,158px);aspect-ratio:1;display:grid;place-items:center;border:2px solid #66837b;border-radius:50%;box-shadow:inset 0 0 0 8px #243933,inset 0 0 0 11px #455e56;background:#132125}
+.rotor-face{width:73%;aspect-ratio:1;border-radius:50%;position:relative;border:4px solid #9bc3b4;background:conic-gradient(from -19deg,#9ad8bd 0deg 38deg,#243531 38deg 100deg,#618d7e 100deg 140deg,#243531 140deg 220deg,#618d7e 220deg 260deg,#243531 260deg 360deg)}
 .rotor-face::before{content:'';position:absolute;inset:30%;border-radius:50%;background:#adc7be;border:6px solid #465d54}
 .rotor-face::after{content:'';position:absolute;top:7px;left:50%;width:9px;height:22px;border-radius:5px;background:#fcd48c;transform:translateX(-50%)}
 .rpm{display:block;font-size:28px;font-variant-numeric:tabular-nums;color:#f2fcf6}
@@ -64,8 +68,11 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 .inertia-control{width:100%;padding-top:10px;border-top:1px solid #385449;text-align:left}
 .inertia-control input{width:100%}
 .inertia-control output{font-variant-numeric:tabular-nums}
-iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh - 176px);min-height:530px;background:#000}
-.schematic{min-width:0;display:grid;gap:10px}
+#circuit-panel,.schematic{height:100%;min-width:0;min-height:0}
+.circuit-view{display:grid;grid-template-columns:minmax(0,1fr) clamp(160px,16vw,220px);grid-template-rows:minmax(0,1fr);gap:9px;align-items:start}
+.schematic{position:relative}
+#circuit{display:block;width:100%;height:100%;border:1px solid #333d55;border-radius:8px;background:#000}
+.circuit-status{position:absolute;bottom:8px;left:8px;max-width:calc(100% - 16px);pointer-events:none}
 .scope-guide,.speed-guide,.component-guide,.frequency-panel{border:1px solid #38505a;border-radius:8px;background:#111b29;color:#d2def2;padding:12px;font-size:14px}
 .scope-guide summary,.speed-guide summary,.component-guide summary{cursor:pointer;color:#f0f4fe;font-weight:650}
 .scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 8px}
@@ -84,26 +91,38 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 .frequency-panel p{font-size:13px;line-height:1.4;margin:6px 0 0}
 .frequency-legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;color:#c5d3e4;font-size:13px}
 .frequency-legend .emitted{color:#86efac}.frequency-legend .command{color:#f9c89f}
-.frequency-chart{display:block;width:100%;height:190px;border-radius:6px;background:#0e1724}
+.frequency-chart{display:block;width:100%;height:clamp(190px,34vh,340px);border-radius:6px;background:#0e1724}
 .chart-unit{display:block;color:#b6c3d8;font-size:11px}
 .chart-unit.time{text-align:right}
 .startup-times{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .startup-times>div{flex:1 1 200px;padding:7px 9px;background:#162436;border-radius:5px}
 .startup-times dt{color:#b6c3d8;font-size:13px}.startup-times dd{margin:4px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
-.motor-sidebar{display:grid;gap:10px}
+.measurements{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);align-items:start;gap:12px}
+.measurement-stack,.hardware{display:grid;min-width:0;gap:10px}
+.measurement-stack details,.hardware details{line-height:1.45}
+#scope-guide,#speed-guide,#speed-levels,#stm32-frequency,#stm32-pinmap,#component-guide{scroll-margin-top:42px}
+.level-guide{border:1px solid #38505a;border-radius:8px;background:#111b29;padding:11px 12px}
+.level-guide summary{cursor:pointer;color:#f0f4fe;font-weight:650}.level-guide p{margin:8px 0 0}
+.resource-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 13px}
 .speed-values{margin:10px 0 0;display:grid;gap:7px}
 .speed-values>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px}
 .speed-values dt{color:#c1d2e3;font-size:13px}
 .speed-values dd{margin:0;color:#f0f4fe;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
-.page-jump{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}.page-jump a{color:#7dd3fc}
 .exit-schematic{display:none}
-#schematic:fullscreen{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#0b1020;padding:8px;overflow:auto}
-#schematic:fullscreen iframe{width:100%;height:100%;min-height:0;border-radius:0}
-#schematic:fullscreen .exit-schematic{display:inline-flex;float:right;margin-left:8px}
+#schematic.expanded{position:fixed;inset:0;width:100%;height:100%;z-index:3}
+#schematic:is(:fullscreen,.expanded){display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:end;gap:5px;background:#0b1020;padding:5px;overflow:hidden}
+#schematic:is(:fullscreen,.expanded) #circuit{border-radius:0}
+#schematic:is(:fullscreen,.expanded) .circuit-status{bottom:52px}
+#schematic:is(:fullscreen,.expanded) .exit-schematic{display:inline-flex}
 @media(max-width:1200px){.scope-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}}
-#loading,#solver{color:#f9c89f}.help{font-size:13px}.help a{color:#7dd3fc} [hidden]{display:none!important}
-@media(max-width:950px){.workspace{grid-template-columns:1fr}.motor-sidebar{grid-row:1}.motor-card{grid-template-columns:auto 1fr;column-gap:16px;justify-items:start;text-align:left}.motor-card h2,.rotor-note{grid-column:2}.inertia-control{grid-column:1 / -1}.rotor-housing{grid-row:1 / 4;width:98px}.rotor-face{width:64px}.rotor-face::after{height:12px;width:6px;top:4px}}
-@media(max-width:720px){main{padding:12px}.values{margin-left:0}iframe{height:65vh;min-height:430px}}
+#loading,#solver{width:fit-content;margin-top:4px;padding:4px 7px;border-radius:4px;background:#141c2f;color:#f9c89f;font-size:12px}.help{font-size:13px}.help a{color:#7dd3fc} [hidden]{display:none!important}
+@media(max-width:850px){.dashboard-toolbar,.measurements{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:660px){.motor-card{padding:8px;gap:6px}.rotor-housing{width:clamp(84px,17vh,115px)}.rpm{font-size:23px}}
+@media(max-width:560px){
+  main{gap:7px;padding:7px 8px}.top{padding:0}.project-credits{gap:3px 14px}.project-credits dt{font-size:11px}
+  .dashboard-toolbar{gap:5px}.controls,.usb-frequency{padding:5px 7px;gap:4px 6px}.dashboard-toolbar button{font-size:12px;padding:5px 7px}
+  .level-buttons{gap:4px}.level-buttons output{font-size:12px;min-width:6.5em}.simulation-tabs button{font-size:12px}
+}
 
 .board-map{border:1px solid #38505a;border-radius:8px;background:#111b29;padding:16px;display:grid;gap:14px;min-width:0;font-size:14px;line-height:1.5;scroll-margin-top:12px}
 .board-map h2{font-size:22px;margin:0}.board-map h3{font-size:17px;margin:0 0 8px}.board-map p{font-size:14px;line-height:1.5}.board-map a{color:#7dd3fc}
@@ -112,48 +131,71 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 @media(max-width:720px){.board-map{padding:12px}.board-headers{grid-template-columns:1fr}.board-table th,.board-table td{padding:7px}.io-table{min-width:690px}}
 </style>
 </head>
-<body><main>
+<body><main id="dashboard" data-view="circuit-panel">
 <header class="top">
-<div>
 <h1>Nghịch lưu IGBT ba pha</h1>
-<p>WEACT-G431 · STM32G431CBU6 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p>
 <dl class="project-credits">
 <div><dt>Sinh viên thực hiện</dt><dd>Huỳnh Quốc Bảo</dd></div>
 <div><dt>Giáo viên hướng dẫn</dt><dd>Thạc sĩ Nguyễn Kim Thắng</dd></div>
 </dl>
-</div>
-<nav class="page-jump" aria-label="Hướng dẫn"><a href="#speed-guide">Tốc độ động cơ</a><a href="#scope-guide">Cách đọc hiện sóng</a><a href="#stm32-frequency">Tần số mô phỏng</a><a href="#stm32-pinmap">Chân WeAct G431</a><a href="#component-guide">Linh kiện</a></nav>
 </header>
-<section class="usb-frequency" aria-labelledby="stm32-live-title">
-<div><h2 id="stm32-live-title">Tần số điện từ board STM32</h2><p id="stm32-live-status" role="status">Chưa kết nối USB.</p></div>
-<strong id="stm32-live-frequency">—</strong>
-<label class="usb-source"><span>Nút trên board</span><input type="checkbox" id="stm32-source" class="visually-hidden" role="switch" aria-label="Điều khiển board bằng các nút mô phỏng" disabled><span class="direction-track" aria-hidden="true"></span><span>Nút mô phỏng</span></label>
-<button id="stm32-connect" type="button" disabled>Kết nối STM32</button>
-</section>
-<section class="controls" aria-label="Điều khiển mô phỏng STM32G431">
+<div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Nội dung">
+<button type="button" role="tab" id="schematic-tab" aria-selected="true" aria-controls="circuit-panel">Mô phỏng</button>
+<button type="button" role="tab" id="metrics-tab" aria-selected="false" aria-controls="measurements" tabindex="-1">Thông số</button>
+<button type="button" role="tab" id="transform-tab" aria-selected="false" aria-controls="transforms" tabindex="-1">UVW → dq</button>
+<button type="button" role="tab" id="hardware-tab" aria-selected="false" aria-controls="hardware" tabindex="-1">Phần cứng</button>
+</div>
+<div class="dashboard-toolbar">
+<section class="controls" aria-label="Điều khiển STM32G431">
 <div class="control">
 <strong>Tần số đặt · <span id="level-frequency">0 Hz</span></strong>
 <div class="level-buttons"><button id="decrease" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="increase" type="button" disabled>+ Tăng</button></div>
 </div>
-<button id="reset" disabled>Đặt lại</button>
-<button id="expand" type="button">Phóng to sơ đồ</button>
-<div class="values" aria-live="polite"><span>Tần số điện mô phỏng<strong id="actual">0 Hz</strong></span><span>Thời gian mô phỏng<strong id="simtime">0 ms</strong></span><span>Trạng thái<strong id="state">Đang tải</strong></span></div>
+<div class="control-actions"><button id="reset" type="button" disabled>Đặt lại</button><button id="expand" type="button" aria-label="Phóng to sơ đồ">Phóng to</button></div>
+<div class="values"><span>Tần số mô phỏng <strong id="actual">0 Hz</strong></span><span id="state">Đang tải</span></div>
 </section>
-<details class="help"><summary>29 mức tần số điện</summary><p>Mức âm quay nghịch, mức dương quay thuận, mức 0 tắt PWM. Firmware và mô phỏng dùng cùng các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, bộ điều khiển giữ biên độ điện áp tham chiếu ở mức cơ sở.</p><p>Chuyển nguồn điều khiển đưa board về mức 0. Khi chọn Nút mô phỏng, kết nối USB phải hoạt động để board tiếp tục nhận lệnh.</p></details>
-<p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
-<p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
-<div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Chế độ xem mô phỏng">
-<button type="button" role="tab" id="schematic-tab" aria-selected="true" aria-controls="circuit-panel">Sơ đồ mạch</button>
-<button type="button" role="tab" id="transform-tab" aria-selected="false" aria-controls="transforms" tabindex="-1">UVW → αβ → dq</button>
+<section class="usb-frequency" aria-labelledby="stm32-live-title">
+<div><div class="usb-reading"><h2 id="stm32-live-title">Tần số từ board</h2><strong id="stm32-live-frequency">—</strong></div><p id="stm32-live-status" role="status">Chưa kết nối USB.</p></div>
+<button id="stm32-connect" type="button" disabled>Kết nối STM32</button>
+<label class="usb-source"><span>Nút trên board</span><input type="checkbox" id="stm32-source" class="visually-hidden" role="switch" aria-label="Điều khiển board bằng các nút mô phỏng" disabled><span class="direction-track" aria-hidden="true"></span><span>Nút mô phỏng</span></label>
+</section>
 </div>
-<div class="workspace">
-<div class="workspace-main">
-<section id="circuit-panel" role="tabpanel" aria-labelledby="schematic-tab" tabindex="0">
+<div class="dashboard-panels">
+<section class="circuit-view" id="circuit-panel" role="tabpanel" aria-labelledby="schematic-tab" tabindex="0">
 <div class="schematic" id="schematic">
 <iframe id="circuit" title="Sơ đồ ngang STM32, ba bo driver, ba module IGBT và động cơ"></iframe>
-<details class="scope-guide" id="scope-guide" open>
-<summary>Cách đọc hiện sóng</summary>
+<div class="circuit-status">
+<p id="loading" role="status">Đang nạp CircuitJS và mô hình STM32…</p>
+<p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
+</div>
 <button type="button" class="exit-schematic" id="exit-schematic">Thoát toàn màn hình</button>
+</div>
+<section class="motor-card" aria-labelledby="motor-title">
+<h2 id="motor-title">Mô phỏng động cơ</h2>
+<div class="stator" aria-label="12 cuộn stator trong 4 nhóm ba pha"><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div>
+<div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
+<div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
+</section>
+</section>
+<section class="measurements" id="measurements" role="tabpanel" aria-labelledby="metrics-tab" tabindex="0" hidden>
+<div class="measurement-stack">
+<section class="frequency-panel" id="stm32-frequency" aria-labelledby="frequency-title">
+<h2 id="frequency-title">Tần số đầu ra STM32 trong mô phỏng</h2>
+<div class="frequency-legend"><span>Thời gian mô phỏng <strong id="simtime">0 ms</strong></span><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tương ứng tốc độ đặt <strong id="frequency-command">0 Hz</strong></span></div>
+<span class="chart-unit">Tần số điện (Hz)</span>
+<canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện STM32 đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
+<span class="chart-unit time">Thời gian mô phỏng (ms)</span>
+<p>Đường liền lấy tần số điện của chu kỳ PWM đang phát từ mô hình TIM1. Khi PWM tắt, đường này về 0 Hz. Nhịp đóng cắt SVPWM 10 kHz hiển thị trong ô hiện sóng PWM.</p>
+<h3>Độ trễ khi khởi động</h3>
+<dl class="startup-times">
+<div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
+<div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
+</dl>
+<p>Web dùng ramp nhanh để quan sát mô phỏng. Firmware trên board dùng 10 Hz/s và khoảng nghỉ đảo chiều 200 ms.</p>
+<p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
+</section>
+<details class="scope-guide" id="scope-guide">
+<summary>Cách đọc hiện sóng</summary>
 <dl class="scope-grid">
 <div><dt>I<sub>U</sub>, I<sub>V</sub>, I<sub>W</sub></dt><dd>Dòng ba dây vào động cơ. Dùng để so sánh thứ tự và biên độ các pha.</dd></div>
 <div><dt>V<sub>UV</sub> và V<sub>CE,UL</sub></dt><dd>Điện áp giữa hai pha U–V và điện áp C–E của IGBT dưới pha U.</dd></div>
@@ -163,8 +205,26 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 </dl>
 <p class="scope-units">Các ô theo thứ tự từ trái sang phải. <strong>H</strong> là thời gian mỗi ô ngang. <strong>V/div</strong> và <strong>A/div</strong> là điện áp và dòng mỗi ô dọc.</p>
 <p class="scope-units"><strong>SVPWM 6 sector.</strong> Mỗi chu kỳ 100 µs kết hợp hai vector kề nhau và hai vector zero. Ví dụ sector 1 đi theo chuỗi <code>000 → 100 → 110 → 111 → 110 → 100 → 000</code>. Ba bit lần lượt ứng với khóa trên của U, V, W.</p>
+<p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
+<details class="level-guide help" id="speed-levels"><summary>29 mức tần số điện</summary><p>Mức âm quay nghịch, mức dương quay thuận, mức 0 tắt PWM. Firmware và mô phỏng dùng cùng các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, bộ điều khiển giữ biên độ điện áp tham chiếu ở mức cơ sở.</p><p>Chuyển nguồn điều khiển đưa board về mức 0. Khi chọn Nút mô phỏng, kết nối USB phải hoạt động để board tiếp tục nhận lệnh.</p></details>
 </div>
+<aside class="measurement-stack" aria-label="Tốc độ và chiều quay động cơ">
+<details class="speed-guide" id="speed-guide" open>
+<summary>Tốc độ đặt và RPM rotor</summary>
+<dl class="speed-values">
+<div><dt>Tốc độ đồng bộ đặt</dt><dd id="target-rpm">0 RPM</dd></div>
+<div><dt>Đồng bộ theo Hz đang phát</dt><dd id="sync-rpm">0 RPM</dd></div>
+<div><dt>RPM rotor</dt><dd id="rotor-rpm-reading">0 RPM</dd></div>
+</dl>
+<label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
+<label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
+<p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
+<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × f / số cực (RPM). Với 4 cực, 100 Hz tương ứng 3.000 RPM và 1.000 Hz tương ứng 30.000 RPM đồng bộ. RPM thực lấy từ bộ giải.</p>
+<p>Mức 0 tắt cả sáu PWM ngay. Rotor tiếp tục giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn, với tham số điện hiện có.</p>
+<p>Hình động cơ trên tab Mô phỏng lấy chiều quay từ bộ giải CircuitJS. Theo góc nhìn hiển thị, chiều thuận quay cùng chiều kim đồng hồ.</p>
+</details>
+</aside>
 </section>
 <section class="transform-panel" id="transforms" role="tabpanel" aria-labelledby="transform-tab" tabindex="0" hidden>
 <h2>Từ xung điều khiển đến hệ trục dq</h2>
@@ -201,45 +261,11 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 <p class="transform-explain">Ba dải UVW hiển thị tín hiệu PWM 0–3,3 V từ mô hình STM32 gửi đến bộ kích các khóa trên UH, VH và WH. Đồ thị hiển thị tối đa ba chu kỳ PWM đã hoàn tất, mỗi chu kỳ 100 µs. Duty cycle, góc θ và các giá trị điện áp cùng lấy từ chu kỳ cuối trên đồ thị.</p>
 <p class="transform-explain" id="vector-filter-note">Biến đổi Clarke đưa điện áp trên ba cuộn dây tam giác (U–V, V–W, W–U) lên hai trục α và β đứng yên. Khi tắt lọc, mũi tên hiển thị vector điện áp trung bình theo từng chu kỳ PWM. Khi bật lọc, chương trình lọc vector trong hệ dq rồi đổi ngược về αβ để vẽ. Trục d quay theo góc điện tham chiếu SVPWM từ mô hình STM32. Trục q đi trước trục d 90°.</p>
 </section>
-</div>
-<aside class="motor-sidebar" aria-label="Tốc độ và chiều quay động cơ">
-<section class="motor-card" aria-labelledby="motor-title">
-<h2 id="motor-title">Motor · 12 cuộn stator</h2>
-<div class="stator" aria-label="12 cuộn stator trong 4 nhóm ba pha"><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div><div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
-<div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
-<p class="rotor-note">4 nhóm U/V/W dùng chung ba đầu pha. Các cuộn hiển thị theo nhóm. Hình quay minh họa tốc độ và chiều theo RPM từ CircuitJS. Sơ đồ mạch hiển thị góc cơ mô phỏng.</p>
-<label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
-</section>
-<details class="speed-guide" id="speed-guide" open>
-<summary>Tốc độ đặt và RPM rotor</summary>
-<dl class="speed-values">
-<div><dt>Tốc độ đồng bộ đặt</dt><dd id="target-rpm">0 RPM</dd></div>
-<div><dt>Đồng bộ theo Hz đang phát</dt><dd id="sync-rpm">0 RPM</dd></div>
-</dl>
-<label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
-<p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
-<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × f / số cực (RPM). Với 4 cực, 100 Hz tương ứng 3.000 RPM và 1.000 Hz tương ứng 30.000 RPM đồng bộ. RPM thực lấy từ bộ giải.</p>
-<p>Mức 0 tắt cả sáu PWM ngay. Rotor tiếp tục giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn, với tham số điện hiện có.</p>
-</details>
-</aside>
-</div>
-<section class="frequency-panel" id="stm32-frequency" aria-labelledby="frequency-title">
-<h2 id="frequency-title">Tần số đầu ra STM32 trong mô phỏng</h2>
-<div class="frequency-legend"><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tương ứng tốc độ đặt <strong id="frequency-command">0 Hz</strong></span></div>
-<span class="chart-unit">Tần số điện (Hz)</span>
-<canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện STM32 đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
-<span class="chart-unit time">Thời gian mô phỏng (ms)</span>
-<p>Đường liền lấy tần số điện của chu kỳ PWM đang phát từ mô hình TIM1. Khi PWM tắt, đường này về 0 Hz. Nhịp đóng cắt SVPWM 10 kHz hiển thị trong ô hiện sóng PWM.</p>
-<h3>Độ trễ khi khởi động</h3>
-<dl class="startup-times">
-<div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
-<div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
-</dl>
-<p>Web dùng ramp nhanh để quan sát mô phỏng. Firmware trên board dùng 10 Hz/s và khoảng nghỉ đảo chiều 200 ms.</p>
-<p>Đo từ lúc bấm <strong>Tăng</strong> hoặc <strong>Giảm</strong> để chọn mức khác 0. Giây thực là thời gian chờ trong trình duyệt. Giây mô phỏng lấy từ đồng hồ CircuitJS.</p>
-</section>
-<p class="help"><a href="STM32Blink/weact-g431-blink.bin" download>Firmware STM32 BIN</a> · <a href="STM32Blink/weact-g431-blink.hex" download>Firmware STM32 HEX</a> · <a href="STM32Blink/weact-g431-blink.elf" download>ELF debug</a></p>
-<p class="help">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong. <a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a></p>
+<section class="hardware" id="hardware" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0" hidden>
+<p>WEACT-G431 · STM32G431CBU6 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p>
+<nav class="resource-links help" aria-label="Phần cứng và tệp tải xuống">
+<a href="#stm32-pinmap">Sơ đồ chân</a><a href="#component-guide">Linh kiện</a><a href="stm32-inverter.circuitjs" download>Tệp mạch STM32</a><a href="STM32Blink/weact-g431-blink.bin" download>Firmware BIN</a><a href="STM32Blink/weact-g431-blink.hex" download>Firmware HEX</a><a href="STM32Blink/weact-g431-blink.elf" download>ELF debug</a>
+</nav>
 <section class="board-map" id="stm32-pinmap" aria-labelledby="stm32-pinmap-title">
 <h2 id="stm32-pinmap-title">Map chân WeAct STM32G431CBU6 · QFN48</h2>
 <p>Tên A8/B13 in trên board tương ứng PA8/PB13 trong firmware. P1/P2 là tên giắc trong sơ đồ WeAct V1.0. “Chân chip” là số pad của vỏ QFN48. Nhìn mặt có chip và nút bấm, đặt USB-C bên trái, cổng SWD bên phải để đối chiếu hình.</p>
@@ -339,4 +365,6 @@ iframe{border:1px solid #333d55;border-radius:8px;width:100%;height:calc(100vh -
 </section>
 </div>
 </details>
+</section>
+</div>
 </main><script type="module" src="panel.js"></script></body></html>

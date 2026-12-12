@@ -61,11 +61,12 @@ Board dùng firmware hiện tại và mô phỏng đều có các nấc 30, 50, 
 
 ## Chế độ xem
 
-- Sơ đồ CircuitJS cho phép bấm đúp các bo driver và module SEMiX để xem linh kiện bên trong.
-- Tab UVW → αβ → dq dùng các cạnh PWM và điện áp cuộn dây đo từ bộ giải. Duty, góc và điện áp thuộc cùng chu kỳ PWM đã hoàn tất. Có thể bật/tắt lọc vector αβ.
-- Bảng rotor hiển thị RPM, chiều và quán tính. Hình rotor quay ở nhịp dễ quan sát. CircuitJS dùng góc cơ mô phỏng.
-- Đồ thị tần số dùng Hz đang phát và Hz đặt, kèm độ trễ khởi động theo giây thực và giây mô phỏng.
-- Hệ số thời gian 0,5×–2× điều chỉnh nhịp xử lý. Ô nhịp đo được hiển thị tiến độ của bộ giải.
+- **Mô phỏng** hiển thị sơ đồ CircuitJS, hình rotor quay và RPM trong một màn hình desktop. Theo góc nhìn hiển thị, chiều thuận quay cùng chiều kim đồng hồ. Bấm **Phóng to** để xem sơ đồ lớn hoặc bấm đúp bo driver và module SEMiX để xem bên trong.
+- **Thông số** tập hợp đồ thị tần số, độ trễ khởi động, tốc độ rotor, số cực từ và quán tính, kèm hướng dẫn đọc hiện sóng và bảng 29 mức.
+- **UVW → dq** hiển thị duty, góc và điện áp của cùng chu kỳ PWM. Tab này có lọc vector αβ và điều chỉnh hệ số thời gian 0,5×–2×.
+- **Phần cứng** tập hợp bảng chân STM32, tài liệu linh kiện và các tệp tải xuống.
+
+Thanh điều khiển và kết nối USB xuất hiện trong mọi tab.
 
 ## Build và kiểm tra
 

@@ -431,7 +431,8 @@ diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
 @@ -258,11 +313,15 @@
          const q = 0.28 * 1.7 * 36 / this.dn * 37/27;
          for (let k = 0; k < 3; k++) {
-             const a = angleAux + k * CircuitElm.pi / 3;
+-            const a = angleAux + k * CircuitElm.pi / 3;
++            const a = (this.triangleLayout ? -angleAux : angleAux) + k * CircuitElm.pi / 3;
 -            this.interpPointFix(this.point1, this.point2, CircuitElm.ps1, 0.5 + q*Math.cos(a), q*Math.sin(a));
 -            this.interpPointFix(this.point1, this.point2, CircuitElm.ps2, 0.5 - q*Math.cos(a), -q*Math.sin(a));
 +            this.interpPointFix(this.point1, this.point2, CircuitElm.ps1, this.rotorPosition + q*Math.cos(a), q*Math.sin(a));
