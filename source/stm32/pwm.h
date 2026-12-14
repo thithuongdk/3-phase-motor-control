@@ -75,7 +75,7 @@ static inline uint32_t phase_increment(uint32_t frequency_millihz)
            (fine + (coarse % 2U) * 50000U + 50000U) / 100000U;
 }
 
-// Goi dung mot lan moi chu ky PWM. Lenh muc dat nam trong -14..+14.
+// Goi dung mot lan moi chu ky PWM. Lenh muc dat nam trong -16..+16.
 // Muc 0 tat ngay. Khi doi chieu truc tiep, ha tan so ve 0 va nghi 200 ms.
 static inline PwmPlan update_motor(MotorState *state, int level)
 {

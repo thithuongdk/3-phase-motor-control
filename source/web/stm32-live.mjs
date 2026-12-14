@@ -1,6 +1,6 @@
-import {maxSpeedLevel, speedStepsForFirmware} from './stm32-runtime.mjs';
+import {speedStepsForFirmware} from './stm32-runtime.mjs';
 
-const boardFrame = /^STM32G431,([23]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
+const boardFrame = /^STM32G431,([234]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
 const legacyFrame = /^STM32G431,([0-9]{1,10})\r?$/;
 const sampleTimeout = 1500;
 const commandTimeout = 400;
@@ -15,7 +15,8 @@ function parseFrame(line) {
     const version = Number(versionText);
     const level = Number(levelText);
     const milliHz = Number(frequencyText);
-    if (Math.abs(level) <= maxSpeedLevel && Math.abs(milliHz) <= speedStepsForFirmware(version).at(-1) * 1000) {
+    const steps = speedStepsForFirmware(version);
+    if (Math.abs(level) <= steps.length && Math.abs(milliHz) <= steps.at(-1) * 1000) {
       return {version, mode, level, milliHz};
     }
   }
@@ -154,7 +155,8 @@ export function attachStm32LiveFrequency({serial, button, frequency, status, mod
     }
 
     function setLevel(level) {
-      if (!Number.isInteger(level) || Math.abs(level) > maxSpeedLevel || !canSet() || level === sample.level) return false;
+      if (!canSet() || !Number.isInteger(level) || level === sample.level) return false;
+      if (Math.abs(level) > speedStepsForFirmware(sample.version).length) return false;
       if (!write('SET,' + level)) return false;
       pendingLevel = {level, time: performance.now()};
       publish();

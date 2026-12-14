@@ -1,4 +1,4 @@
-# WeAct STM32G431CBU6 - TIM1 SVPWM va dieu khien 29 muc qua USB
+# WeAct STM32G431CBU6 - TIM1 SVPWM va dieu khien 33 muc qua USB
 
 Firmware C++17 cho board QFN48, dung HSI16 16 MHz, TIM1 va SysTick.
 
@@ -21,9 +21,9 @@ Nhin mat chip, USB-C ben trai. Cum P2 phia tren, cot thu 5 tinh tu USB co B0 sat
 
 ## Muc va LED
 
-Muc -14..-1 chon chieu nghich, muc 0 tat ca sau PWM, muc +1..+14 chon chieu thuan. Do lon muc 1..14 lan luot tuong ung voi 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 va 1.000 Hz.
+Muc -16..-1 chon chieu nghich, muc 0 tat ca sau PWM, muc +1..+16 chon chieu thuan. Do lon muc 1..16 lan luot tuong ung voi 5, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 va 1.000 Hz.
 
-LED bao muc da chon. Muc 0 tat, muc am sang 25% chu ky va muc duong sang 75%. Chu ky giam tu 3.000 ms o do lon 1 xuong 500 ms o do lon 14. Moi lan nhan doi mot muc, giu nut chi doi mot lan. Hai nut cung nhan thi giu nguyen muc.
+LED bao muc da chon. Muc 0 tat, muc am sang 25% chu ky va muc duong sang 75%. Chu ky giam tu 3.500 ms o muc 1 va 3.250 ms o muc 2 xuong 500 ms o muc 16. Moi lan nhan doi mot muc, giu nut chi doi mot lan. Hai nut cung nhan thi giu nguyen muc.
 
 EXTI0/EXTI1 bat ca canh len va xuong. Handler chi xoa co va tang bo dem canh. SysTick doc lai GPIO khi bo dem canh thay doi, xac nhan muc on dinh 30 ms, cap nhat lenh va LED. Bo dem the he tranh mat canh khi SysTick bi EXTI chen vao. Thu tu uu tien la TIM1, EXTI, SysTick.
 
@@ -33,7 +33,7 @@ EXTI0/EXTI1 bat ca canh len va xuong. Handler chi xoa co va tang bo dem canh. Sy
 - RCR = 1 -> update moi chu ky 100 us. CCR1/2/3 co preload, nap dong bo.
 - CH1/2/3 va CH1N/2N/3N active high, DTG = 64, CKD = 0 -> dead time 4 us.
 - LUT sin Q15 va common-mode min/max tao duty SVPWM. Bien do V/f tang den 50 Hz va giu muc co so tu 50 Hz tro len, modulation toi da 0.9.
-- Ramp 1 milli-Hz moi khung = 10 Hz/s. Tu 0 den 30/50/1.000 Hz mat 3/5/100 giay.
+- Ramp 1 milli-Hz moi khung = 10 Hz/s. Tu 0 den 5/10/30/50/1.000 Hz mat 0.5/1/3/5/100 giay.
 - Chon 0 tat MOE ngay, ca sau ngo ve idle low. Rotor tiep tuc truot theo quan tinh.
 - Doi chieu truc tiep ha tan so ve 0, tat PWM va nghi 200 ms truoc khi tang theo chieu moi. Lenh 0 cung giu khoang nghi truoc lan chay tiep.
 - Moi lan khoi dong PWM cho mot update nap duty hop le truoc khi mo MOE.
@@ -76,9 +76,9 @@ Sau khi nap, doc lai dung so byte BIN de so sanh. Tha BOOT0 va bam RESET de khoi
 
 Board khoi dong o che do nut vat ly `F`, muc 0. Khi doi nguon dieu khien, board ve muc 0. O che do web `W`, firmware doi `PING` toi da 750 ms. Qua han hoac mat phien USB, board tat PWM va ve che do `F`. Can nha ca hai nut vat ly truoc khi nhan lai.
 
-Cong USB CDC ACM dung 115200 baud danh nghia. Firmware gui `STM32G431,3,<mode>,<level>,<milliHz>\n` moi 50 ms. `milliHz` la tan so dien dang ap dung, co dau theo chieu quay va bang 0 khi PWM tat. Vi du, `STM32G431,3,F,-14,-1000000` la muc -14, dang phat 1.000 Hz nghich.
+Cong USB CDC ACM dung 115200 baud danh nghia. Firmware gui `STM32G431,4,<mode>,<level>,<milliHz>\n` moi 50 ms. `milliHz` la tan so dien dang ap dung, co dau theo chieu quay va bang 0 khi PWM tat. Vi du, `STM32G431,4,F,-16,-1000000` la muc -16, dang phat 1.000 Hz nghich.
 
-Web gui `MODE,F\n` hoac `MODE,W\n` de chon nguon. Sau khi nhan trang thai `W`, web co the gui `SET,<level>\n` trong dai -14..14. Web gui `PING\n` moi 200 ms trong che do dieu khien.
+Web gui `MODE,F\n` hoac `MODE,W\n` de chon nguon. Sau khi nhan trang thai `W`, web co the gui `SET,<level>\n` trong dai -16..16. Web gui `PING\n` moi 200 ms trong che do dieu khien.
 
 Che do CDC dung VID/PID dung chung `16C0:27DD` va driver CDC co san cua he dieu hanh. Trinh duyet yeu cau chon cong COM. [Quy tac USB ID dung chung](https://github.com/obdev/v-usb/blob/master/usbdrv/USB-IDs-for-free.txt)
 

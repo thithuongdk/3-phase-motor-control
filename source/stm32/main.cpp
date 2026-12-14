@@ -1,5 +1,5 @@
 /*
- * WEACT STM32G431CBU6 / QFN48 - Dieu khien 29 muc bang TIM1 SVPWM.
+ * WEACT STM32G431CBU6 / QFN48 - Dieu khien 33 muc bang TIM1 SVPWM.
  *
  * NGO VAO
  *   PB0 / B0 / P2.9  / pad 17 : nut TANG, nhan noi GND, pull-up noi.
@@ -23,10 +23,10 @@
  *   PC6 / C6 / P1.9 / pad 29 : LED xanh co san, muc cao bat LED.
  *   LED bao muc DAT. Tan so PWM dang chuyen dan co the chua dat muc nay.
  *   0 tat lien tuc. Am sang 25%, duong sang 75% chu ky.
- *   Chu ky LED giam tu 3000 den 500 ms theo do lon muc.
+ *   Chu ky LED giam tu 3500 den 500 ms theo do lon muc.
  *
  * QUY UOC DIEU KHIEN
- *   Muc am chay nghich, muc duong chay thuan. Moi chieu tu 30 den 1000 Hz.
+ *   Muc am chay nghich, muc duong chay thuan. Moi chieu tu 5 den 1000 Hz.
  *   Bien do V/f giu o muc co so tu 50 Hz tro len.
  *   Hai nut di tung muc, chong doi 30 ms. Giu nut chi doi mot muc.
  *   Muc 0 tat ngay ca sau ngo. Tang/giam tan so toi da 10 Hz/s.

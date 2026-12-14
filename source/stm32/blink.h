@@ -94,7 +94,7 @@ static inline void blink_update(BlinkState *state, uint32_t now,
     }
 
     static constexpr uint16_t periods_ms[] = {
-        0, 3000, 2750, 2500, 2250, 2000, 1800, 1600, 1400,
+        0, 3500, 3250, 3000, 2750, 2500, 2250, 2000, 1800, 1600, 1400,
         1200, 1000, 875, 750, 625, 500
     };
     static_assert(sizeof(periods_ms) / sizeof(periods_ms[0]) == motor_level_limit + 1,

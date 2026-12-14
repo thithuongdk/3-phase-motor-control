@@ -13,7 +13,7 @@ static void click(BlinkState *state, uint32_t *now, bool increase)
     blink_update(state, ++*now, increase, !increase);
     // Giu nut hon mot chu ky LED van chi doi muc mot lan.
     const int8_t accepted = state->level;
-    *now += 2100U;
+    *now += 3600U;
     blink_update(state, *now, increase, !increase);
     assert(state->level == accepted);
     blink_update(state, ++*now, false, false);
@@ -60,9 +60,9 @@ int main(void)
     blink_update(&state, now, true, true);
     assert(state.level == 0);
 
-    // Kiem tung ms trong hai chu ky cua ca 28 mau nhay LED.
+    // Kiem tung ms trong hai chu ky cua ca 32 mau nhay LED.
     const uint16_t periods[] = {
-        0, 3000, 2750, 2500, 2250, 2000, 1800, 1600, 1400,
+        0, 3500, 3250, 3000, 2750, 2500, 2250, 2000, 1800, 1600, 1400,
         1200, 1000, 875, 750, 625, 500
     };
     for (int level = -motor_level_limit; level <= motor_level_limit; ++level) {
@@ -85,9 +85,9 @@ int main(void)
     now += 30U;
     blink_update(&state, now, true, false);
     assert(state.level == 1 && state.led_on);
-    blink_update(&state, now + 2249U, true, false);
+    blink_update(&state, now + 2624U, true, false);
     assert(state.led_on);
-    blink_update(&state, now + 2250U, true, false);
+    blink_update(&state, now + 2625U, true, false);
     assert(!state.led_on);
     state = {};
     state.level = -motor_level_limit;
@@ -105,7 +105,7 @@ int main(void)
     assert(state.level == 0 && !state.buttons_armed); // Khong chay khi giu nut luc boot.
     blink_update(&state, ++now, false, false);
     now += button_debounce_ms;
-    blink_update(&state, now, false, false, {UsbCommandKind::SetLevel, 14, 0});
+    blink_update(&state, now, false, false, {UsbCommandKind::SetLevel, 16, 0});
     assert(state.level == 0 && state.buttons_armed);
     click(&state, &now, true);
     assert(state.level == 1);
@@ -117,13 +117,13 @@ int main(void)
     now += 30U;
     blink_update(&state, now, true, false);
     assert(state.level == 0); // Giu nut vat ly khong thay doi mode web.
-    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, -14, 1});
-    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, 15, 1});
+    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, -16, 1});
+    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, 17, 1});
     blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, 10, 2});
-    assert(state.level == -14);
+    assert(state.level == -16);
     blink_update(&state, ++now, true, false, {UsbCommandKind::WebMode, 0, 2});
     assert(state.level == 0 && state.web_activation == 2);
-    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, 14, 2});
+    blink_update(&state, ++now, true, false, {UsbCommandKind::SetLevel, 16, 2});
     now += 400U;
     blink_update(&state, now, true, false, {UsbCommandKind::Ping, 0, 0});
     now += web_mode_timeout_ms - 1;
@@ -158,5 +158,5 @@ int main(void)
     assert(state.web_activation == 4);
     blink_update(&state, now + web_mode_timeout_ms, false, false);
     assert(state.web_activation == 0 && state.level == 0);
-    puts("PASS: 29 levels, debounce, mode handoff, heartbeat, USB loss, LED patterns and timer rollover");
+    puts("PASS: 33 levels, debounce, mode handoff, heartbeat, USB loss, LED patterns and timer rollover");
 }

@@ -1,6 +1,6 @@
 # WeAct STM32G431CBU6
 
-Board và mô phỏng có 29 mức từ −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận và mức 0 dừng. Khi kết nối USB, công tắc trên web chọn dùng nút trên board hoặc nút mô phỏng. Mô phỏng đồng bộ mức đặt và tần số điện đang phát từ board.
+Board và mô phỏng có 33 mức từ −16 đến +16. Mức âm chạy nghịch, mức dương chạy thuận và mức 0 dừng. Khi kết nối USB, công tắc trên web chọn dùng nút trên board hoặc nút mô phỏng. Mô phỏng đồng bộ mức đặt và tần số điện đang phát từ board.
 
 Board WeAct STM32G431CBU6 nhận 5 V qua USB Type-C hoặc VCC, bộ ổn áp trên board tạo 3,3 V cho chip. Mỗi bo gate driver nhận 24 VDC, qua hai kênh DC/DC cách ly A2415S để cấp 15 V cho HCPL-3120 nhánh trên và dưới. Mỗi COM đầu ra nối VEE và emitter của IGBT tương ứng. Chú thích nguồn STM32 nằm trong sơ đồ con WEACT-G431, mở bằng cách bấm đúp board trong mạch. Chú thích 24 V → 15 V nằm trong các khối driver.
 
@@ -26,7 +26,7 @@ source/
     README.md                Dau day, build va nap
   web/                       Ma giao dien va mo hinh PWM trong trinh duyet
     panel.mjs                Diem vao giao dien
-    stm32-runtime.mjs        Mo hinh TIM1 va 29 nac tan so web
+    stm32-runtime.mjs        Mo hinh TIM1 va 33 nac tan so web
     transform-*.mjs          Bien doi UVW -> alpha-beta -> dq
     frequency-plot.mjs       Do thi tan so
     stm32-runtime.test.mjs   Test mo hinh PWM va cac nac tan so
@@ -49,9 +49,9 @@ vercel.json                  Cau hinh phuc vu public/
 
 Firmware C++ dung TIM1 phat PWM doi xung 10 kHz, dead time 4 us tren PA8/PA9/PA10 va PB13/PB14/PB15. HSI16 cap clock 16 MHz cho CPU va timer. PB15 dung AF4, nam chan PWM con lai dung AF6.
 
-Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -14..+14. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
+Nut TANG noi B0/PB0 voi GND, nut GIAM noi B1/PB1 voi GND. Ngat EXTI0/EXTI1 ghi nhan ca canh nhan va tha. SysTick 1 ms xac nhan on dinh 30 ms. Giu nut chi doi mot muc, gioi han -16..+16. TIM1 co uu tien ngat cao nhat, EXTI o giua, SysTick thap hon.
 
-Tan so board va mo phong moi chieu gom 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 va 1.000 Hz. Tan so board chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
+Tan so board va mo phong moi chieu gom 5, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 va 1.000 Hz. Tan so board chuyen dan 10 Hz/s. Doi chieu truc tiep ha ve 0 va nghi 200 ms. Chon muc 0 tat ngay ca sau ngo, rotor tiep tuc truot theo quan tinh. Ngoai le CPU hoac qua han xu ly TIM1 dua PWM ve low va dung de cho RESET.
 
 LED C6 chi bao muc dat. Muc 0 tat, muc am sang 25% chu ky, muc duong sang 75%. Chu ky ngan dan khi do lon muc tang.
 

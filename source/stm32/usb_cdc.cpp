@@ -124,7 +124,7 @@ constexpr uint8_t queue_capacity = 16U;
 UsbCommand commands[queue_capacity];
 uint8_t queue_head;
 uint8_t queue_count;
-uint8_t command_line[7]; // Lon nhat la SET,-14, chua tinh LF.
+uint8_t command_line[7]; // Lon nhat la SET,-16, chua tinh LF.
 uint8_t command_length;
 bool discard_line;
 
@@ -565,7 +565,7 @@ uint8_t *append_signed(uint8_t *output, int32_t value)
 
 void send_telemetry(const UsbTelemetry &telemetry)
 {
-    constexpr uint8_t prefix[] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ',', '3', ','};
+    constexpr uint8_t prefix[] = {'S', 'T', 'M', '3', '2', 'G', '4', '3', '1', ',', '4', ','};
     uint8_t frame[32];
     uint8_t *out = frame;
     for (const uint8_t byte : prefix) *out++ = byte;

@@ -109,7 +109,7 @@ await receive('STM32G431,3,F,14,1000000');
 assert.deepEqual(state.sample, {version: 3, mode: 'F', level: 14, milliHz: 1000000});
 await receive('STM32G431,3,F,-14,-1000000');
 assert.equal(state.sample.milliHz, -1000000);
-await receive('STM32G431,3,F,14,1000001\nSTM32G431,4,F,14,1000000');
+await receive('STM32G431,3,F,14,1000001\nSTM32G431,3,F,15,1000000\nSTM32G431,5,F,14,1000000');
 assert.equal(state.sample.milliHz, -1000000);
 
 modeSwitch.checked = true;
@@ -121,6 +121,7 @@ await receive('STM32G431,3,F,-14,-1000000');
 assert.equal(state.canSet, false);
 await receive('STM32G431,3,W,0,0');
 assert.equal(state.canSet, true);
+assert.equal(controls.setLevel(15), false);
 assert.equal(controls.setLevel(-1), true);
 assert.equal(controls.setLevel(-2), false);
 await setImmediate();
@@ -143,6 +144,26 @@ assert.equal(controls.setLevel(1), false);
 await receive('STM32G431,3,W,0,0');
 assert.equal(commands.at(-1), 'MODE,F\n');
 assert.equal(state.canSet, false);
+
+await receive('STM32G431,3,F,0,0');
+await receive('STM32G431,4,F,-16,-1000000');
+assert.deepEqual(state.sample, {version: 4, mode: 'F', level: -16, milliHz: -1000000});
+await receive('STM32G431,4,F,17,1000000\nSTM32G431,4,F,16,1000001');
+assert.equal(state.sample.level, -16);
+modeSwitch.checked = true;
+modeSwitch.change();
+await setImmediate();
+await receive('STM32G431,4,W,0,0');
+assert.equal(controls.setLevel(-17), false);
+for (const [level, hz] of [[1, 5], [2, 10], [-1, -5], [-2, -10], [16, 1000]]) {
+  assert.equal(controls.setLevel(level), true);
+  await setImmediate();
+  assert.equal(commands.at(-1), 'SET,' + level + '\n');
+  await receive('STM32G431,4,W,' + level + ',' + hz * 1000);
+  assert.equal(state.sample.level, level);
+  assert.equal(state.sample.milliHz, hz * 1000);
+  assert.equal(state.canSet, true);
+}
 
 stream.error(new DOMException('Device lost', 'NetworkError'));
 await reading;

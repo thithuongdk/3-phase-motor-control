@@ -2,19 +2,23 @@ import assert from 'node:assert/strict';
 import {createSTM32, clockHz, deadTime, pwmPeriod,
   speedSteps, speedStepsForFirmware, levelFrequency, maxSpeedLevel, maxElectricalHz} from './stm32-runtime.mjs';
 
-assert.deepEqual(speedSteps, [30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
-assert.equal(maxSpeedLevel, 14);
+assert.deepEqual(speedSteps, [5, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+assert.equal(maxSpeedLevel, 16);
 assert.equal(levelFrequency(maxSpeedLevel), maxElectricalHz);
-const signedSteps = Array.from({length: 29}, (_, index) => levelFrequency(index - 14));
+const signedSteps = Array.from({length: 33}, (_, index) => levelFrequency(index - maxSpeedLevel));
 assert.deepEqual(signedSteps, [...speedSteps].reverse().map(frequency => -frequency).concat(0, speedSteps));
-assert.equal(speedStepsForFirmware(3), speedSteps);
-assert.equal(speedStepsForFirmware(2).length, maxSpeedLevel);
-assert.equal(levelFrequency(-maxSpeedLevel, speedStepsForFirmware(3)), -1000);
-assert.equal(levelFrequency(-maxSpeedLevel, speedStepsForFirmware(2)), -50);
-for (const invalid of [NaN, Infinity, -15, -0.1, 14.5, 15]) {
+assert.equal(speedStepsForFirmware(4), speedSteps);
+assert.deepEqual(speedStepsForFirmware(3), speedSteps.slice(2));
+for (const [version, first, last] of [[2, 3, 50], [3, 30, 1000]]) {
+  const steps = speedStepsForFirmware(version);
+  assert.equal(levelFrequency(1, steps), first);
+  assert.equal(levelFrequency(-14, steps), -last);
+  assert.throws(() => levelFrequency(15, steps), /Invalid speed level/);
+}
+for (const invalid of [NaN, Infinity, -17, -0.1, 16.5, 17]) {
   assert.throws(() => levelFrequency(invalid), /Invalid speed level/);
 }
-console.log('PASS all 29 signed speed levels, stopped at level 0, invalid levels');
+console.log('PASS all 33 signed speed levels, stopped at level 0, invalid levels');
 
 const timer = createSTM32();
 let cycles = 0, previousMask = 0;

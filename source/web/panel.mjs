@@ -1,6 +1,6 @@
 // Diem vao giao dien web, xu ly nut Tang/Giam va so lieu rotor.
 // Mo hinh PWM va firmware dung clock timer HSI16 16 MHz.
-import {createSTM32,clockHz,names,logicVoltage,levelFrequency,maxSpeedLevel,speedStepsForFirmware} from './stm32-runtime.mjs';
+import {createSTM32,clockHz,names,logicVoltage,levelFrequency,speedStepsForFirmware} from './stm32-runtime.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 import {attachStm32LiveFrequency} from './stm32-live.mjs';
@@ -190,6 +190,7 @@ function syncBoard(next) {
 
 function updateControls() {
   const current=selectedLevel();
+  const maxSpeedLevel=activeSpeedSteps().length;
   const ready=Boolean(controller&&motor&&(independent()||link.canSet));
   decrease.disabled=!ready||current===-maxSpeedLevel;
   increase.disabled=!ready||current===maxSpeedLevel;
@@ -211,6 +212,7 @@ function updateControls() {
 function changeLevel(increment) {
   if(!sim||!controller||!motor) return;
   const current=selectedLevel();
+  const maxSpeedLevel=activeSpeedSteps().length;
   const next=Math.max(-maxSpeedLevel,Math.min(maxSpeedLevel,current+increment));
   if(next===current) return;
   if(!independent()) {

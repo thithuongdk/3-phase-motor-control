@@ -20,8 +20,9 @@ static void check_plan(const PwmPlan &plan)
 static void reach_level(MotorState *motor, int level)
 {
     constexpr uint32_t expected_hz[] = {
-        0, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000
+        0, 5, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000
     };
+    static_assert(sizeof(expected_hz) / sizeof(expected_hz[0]) == motor_level_limit + 1);
     const uint32_t target = 1000U * expected_hz[level < 0 ? -level : level];
     const uint32_t start = motor->frequency_millihz;
     const uint32_t change = start < target ? target - start : start - target;
@@ -97,7 +98,7 @@ int main(void)
     assert(motor.frequency_millihz == 0);
     for (int level = -1; level >= -motor_level_limit; --level) reach_level(&motor, level);
 
-    // Doi truc tiep -14 sang +14 can ha 1000 Hz ve 0, nghi du 200 ms.
+    // Doi truc tiep -16 sang +16 can ha 1000 Hz ve 0, nghi du 200 ms.
     for (unsigned int i = 0; i < motor_max_millihz; ++i) {
         const PwmPlan plan = update_motor(&motor, motor_level_limit);
         assert(!motor.forward);
@@ -126,7 +127,7 @@ int main(void)
         assert(fabs(sine_q15(angle) - 32767 * sin(i * 6.283185307179586 / 65536)) < 4);
         base_motor.phase = angle - base_increment;
         motor.phase = angle - max_increment;
-        const PwmPlan base_plan = update_motor(&base_motor, 2);
+        const PwmPlan base_plan = update_motor(&base_motor, 4);
         const PwmPlan plan = update_motor(&motor, motor_level_limit);
         assert(base_motor.phase == angle && motor.phase == angle);
         assert(base_plan.enabled && plan.enabled);
@@ -144,5 +145,5 @@ int main(void)
     assert(fabs(measured_hz - 1000.0) < 0.00001);
     assert(!update_motor(&motor, motor_level_limit + 1).enabled && motor.frequency_millihz == 0);
     assert(!update_motor(&motor, -motor_level_limit - 1).enabled);
-    puts("PASS: 6 GPIO AF routes, EXTI edges, TIM1 timing, PWM preload, 29 levels, ramps, reversal, 1 kHz phase and 50 Hz voltage cap");
+    puts("PASS: 6 GPIO AF routes, EXTI edges, TIM1 timing, PWM preload, 33 levels, ramps, reversal, 1 kHz phase and 50 Hz voltage cap");
 }

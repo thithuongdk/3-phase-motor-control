@@ -8,18 +8,20 @@ export const pwmPeriod = .0001;
 export const deadTime = .000004;
 export const logicVoltage = 3.3;
 export const names = ['PA8_UH', 'PB13_UL', 'PA9_VH', 'PB14_VL', 'PA10_WH', 'PB15_WL'];
-export const speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+const v3SpeedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
 const v2SpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
+export const speedSteps = Object.freeze([5, 10, ...v3SpeedSteps]);
 export const maxSpeedLevel = speedSteps.length;
 export const maxElectricalHz = speedSteps[maxSpeedLevel - 1];
 const turn = 2 * Math.PI;
 
 export function speedStepsForFirmware(version) {
-  return version === 2 ? v2SpeedSteps : speedSteps;
+  if (version === 2) return v2SpeedSteps;
+  return version === 3 ? v3SpeedSteps : speedSteps;
 }
 
 export function levelFrequency(level, steps = speedSteps) {
-  if (!Number.isInteger(level) || Math.abs(level) > maxSpeedLevel) throw new Error('Invalid speed level');
+  if (!Number.isInteger(level) || Math.abs(level) > steps.length) throw new Error('Invalid speed level');
   if (level === 0) return 0;
   return Math.sign(level) * steps[Math.abs(level) - 1];
 }

@@ -14,7 +14,7 @@ Số cực từ rotor chưa được cung cấp. Ô chọn số cực từ khở
 
 `source/web/stm32-runtime.mjs` là mô hình chức năng TIM1, phát cạnh PWM theo thời gian mô phỏng. TIM1 dùng clock 16 MHz, PWM đối xứng 10 kHz, bù common-mode SVPWM, dead time 4 µs và logic 3,3 V. Hai khóa cùng nhánh có khoảng tắt trước khi chuyển khóa đối diện. Các chân dự kiến của thiết kế là PA8/PB13 cho UH/UL, PA9/PB14 cho VH/VL, PA10/PB15 cho WH/WL. Hai nút ngoài Tăng/Giảm dự kiến PB0/PB1 nối GND và dùng pull-up cùng chống dội.
 
-Firmware trong `source/stm32/` dùng EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. TIM1 dùng HSI16 16 MHz, carrier 10 kHz và dead time 4 µs. Board có 14 mức mỗi chiều, từ 30 đến 1.000 Hz, với ramp 10 Hz/s và khoảng nghỉ 200 ms ở 0 trước khi đổi chiều.
+Firmware trong `source/stm32/` dùng EXTI0/EXTI1 nhận nút, SysTick chống dội/LED và TIM1 phát sáu PWM. TIM1 dùng HSI16 16 MHz, carrier 10 kHz và dead time 4 µs. Board có 16 mức mỗi chiều, từ 5 đến 1.000 Hz, với ramp 10 Hz/s và khoảng nghỉ 200 ms ở 0 trước khi đổi chiều.
 
 ## Tần số live từ board
 
@@ -53,16 +53,16 @@ PWM H/L của từng pha nối đầu vào bo driver tương ứng. GND nối CO
 
 Đối chiếu sơ đồ QFN48 V1.0 và bảng 12–13 của datasheet ST trong kho hãng. [WeAct Studio](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard)
 
-## 29 nấc tần số
+## 33 nấc tần số
 
-Mô phỏng khởi động ở mức 0. Mỗi lần bấm **Tăng** hoặc **Giảm** dịch một nấc trong dải −14 đến +14. Mức âm chạy nghịch, mức dương chạy thuận. Chọn mức khác 0 sẽ chạy mô phỏng ngay. Khi về mức 0, sáu ngõ PWM tắt ngay và rotor giảm tốc theo quán tính. Bấm **Đặt lại** để đưa mô phỏng về trạng thái ban đầu ở mức 0.
+Mô phỏng khởi động ở mức 0. Mỗi lần bấm **Tăng** hoặc **Giảm** dịch một nấc trong dải −16 đến +16. Mức âm chạy nghịch, mức dương chạy thuận. Chọn mức khác 0 sẽ chạy mô phỏng ngay. Khi về mức 0, sáu ngõ PWM tắt ngay và rotor giảm tốc theo quán tính. Bấm **Đặt lại** để đưa mô phỏng về trạng thái ban đầu ở mức 0.
 
-Board dùng firmware hiện tại và mô phỏng đều có các nấc 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở. Trang web dùng đúng bảng nấc 3–50 Hz khi kết nối với firmware USB phiên bản 2.
+Board dùng firmware hiện tại và mô phỏng đều có các nấc 5, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900 và 1.000 Hz mỗi chiều. Trên 50 Hz, V/f giữ biên độ điện áp ở mức cơ sở. Firmware USB v4 có 33 mức. Khi kết nối board cũ, web vẫn dùng 29 mức của v2 (3–50 Hz) hoặc v3 (30–1.000 Hz).
 
 ## Chế độ xem
 
 - **Mô phỏng** hiển thị sơ đồ CircuitJS, hình rotor quay và RPM trong một màn hình desktop. Theo góc nhìn hiển thị, chiều thuận quay cùng chiều kim đồng hồ. Bấm **Phóng to** để xem sơ đồ lớn hoặc bấm đúp bo driver và module SEMiX để xem bên trong.
-- **Thông số** tập hợp đồ thị tần số, độ trễ khởi động, tốc độ rotor, số cực từ và quán tính, kèm hướng dẫn đọc hiện sóng và bảng 29 mức.
+- **Thông số** tập hợp đồ thị tần số, độ trễ khởi động, tốc độ rotor, số cực từ và quán tính, kèm hướng dẫn đọc hiện sóng và bảng 33 mức.
 - **UVW → dq** hiển thị duty, góc và điện áp của cùng chu kỳ PWM. Tab này có lọc vector αβ và điều chỉnh hệ số thời gian 0,5×–2×.
 - **Phần cứng** tập hợp bảng chân STM32, tài liệu linh kiện và các tệp tải xuống.
 

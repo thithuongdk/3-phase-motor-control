@@ -4,16 +4,18 @@ var pwmPeriod = 1e-4;
 var deadTime = 4e-6;
 var logicVoltage = 3.3;
 var names = ["PA8_UH", "PB13_UL", "PA9_VH", "PB14_VL", "PA10_WH", "PB15_WL"];
-var speedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1e3]);
+var v3SpeedSteps = Object.freeze([30, 50, 70, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1e3]);
 var v2SpeedSteps = Object.freeze([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 35, 40, 45, 50]);
+var speedSteps = Object.freeze([5, 10, ...v3SpeedSteps]);
 var maxSpeedLevel = speedSteps.length;
 var maxElectricalHz = speedSteps[maxSpeedLevel - 1];
 var turn = 2 * Math.PI;
 function speedStepsForFirmware(version) {
-  return version === 2 ? v2SpeedSteps : speedSteps;
+  if (version === 2) return v2SpeedSteps;
+  return version === 3 ? v3SpeedSteps : speedSteps;
 }
 function levelFrequency(level2, steps = speedSteps) {
-  if (!Number.isInteger(level2) || Math.abs(level2) > maxSpeedLevel) throw new Error("Invalid speed level");
+  if (!Number.isInteger(level2) || Math.abs(level2) > steps.length) throw new Error("Invalid speed level");
   if (level2 === 0) return 0;
   return Math.sign(level2) * steps[Math.abs(level2) - 1];
 }
@@ -470,7 +472,7 @@ function createTransformView(panel) {
 }
 
 // source/web/stm32-live.mjs
-var boardFrame = /^STM32G431,([23]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
+var boardFrame = /^STM32G431,([234]),([FW]),(-?[0-9]{1,2}),(-?[0-9]{1,7})\r?$/;
 var legacyFrame = /^STM32G431,([0-9]{1,10})\r?$/;
 var sampleTimeout = 1500;
 var commandTimeout = 400;
@@ -484,7 +486,8 @@ function parseFrame(line) {
     const version = Number(versionText);
     const level2 = Number(levelText);
     const milliHz = Number(frequencyText);
-    if (Math.abs(level2) <= maxSpeedLevel && Math.abs(milliHz) <= speedStepsForFirmware(version).at(-1) * 1e3) {
+    const steps = speedStepsForFirmware(version);
+    if (Math.abs(level2) <= steps.length && Math.abs(milliHz) <= steps.at(-1) * 1e3) {
       return { version, mode, level: level2, milliHz };
     }
   }
@@ -615,7 +618,8 @@ function attachStm32LiveFrequency({
       publish();
     }
     function setLevel(level2) {
-      if (!Number.isInteger(level2) || Math.abs(level2) > maxSpeedLevel || !canSet() || level2 === sample.level) return false;
+      if (!canSet() || !Number.isInteger(level2) || level2 === sample.level) return false;
+      if (Math.abs(level2) > speedStepsForFirmware(sample.version).length) return false;
       if (!write("SET," + level2)) return false;
       pendingLevel = { level: level2, time: performance.now() };
       publish();
@@ -883,9 +887,10 @@ function syncBoard(next) {
 }
 function updateControls() {
   const current = selectedLevel();
+  const maxSpeedLevel2 = activeSpeedSteps().length;
   const ready = Boolean(controller && motor && (independent() || link.canSet));
-  decrease.disabled = !ready || current === -maxSpeedLevel;
-  increase.disabled = !ready || current === maxSpeedLevel;
+  decrease.disabled = !ready || current === -maxSpeedLevel2;
+  increase.disabled = !ready || current === maxSpeedLevel2;
   const levelLabel = current === 0 ? "0 \xB7 D\u1EEBng" : (current > 0 ? "+" : "\u2212") + Math.abs(current) + (current > 0 ? " \xB7 Thu\u1EADn" : " \xB7 Ngh\u1ECBch");
   if (byId("setpoint").textContent !== levelLabel) byId("setpoint").textContent = levelLabel;
   byId("level-frequency").textContent = rpmFormat.format(commandHz()) + " Hz";
@@ -902,7 +907,8 @@ function updateControls() {
 function changeLevel(increment) {
   if (!sim || !controller || !motor) return;
   const current = selectedLevel();
-  const next = Math.max(-maxSpeedLevel, Math.min(maxSpeedLevel, current + increment));
+  const maxSpeedLevel2 = activeSpeedSteps().length;
+  const next = Math.max(-maxSpeedLevel2, Math.min(maxSpeedLevel2, current + increment));
   if (next === current) return;
   if (!independent()) {
     if (link.canSet) usbControls.setLevel(next);
