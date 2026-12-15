@@ -1,6 +1,12 @@
-# Web mo phong STM32G431 va motor ba pha
+# Mô phỏng động cơ ba pha
 
-Web mô phỏng STM32G431CBU6 trên board WEACT-G431, ba bo gate driver A2415S + HCPL-3120, ba module nửa cầu SEMiX402GB066HDs và động cơ cảm ứng đấu tam giác. Triển khai production tại https://3-phase-motor-control.vercel.app/ qua GitHub và Vercel, phục vụ thư mục `public/`.
+Trang chính hiện dùng [Arduino Mega 2560 và CircuitJS](../../README.md). Xem [hướng dẫn USB và hai nút D2/D3](../mega/README.md).
+
+## Mô phỏng STM32G431 đã lưu trữ
+
+Các mục bên dưới mô tả bản cũ trong `source/web/stm32.html`.
+
+Web mô phỏng STM32G431CBU6 trên board WEACT-G431, ba bo gate driver A2415S + HCPL-3120, ba module nửa cầu SEMiX402GB066HDs và động cơ cảm ứng đấu tam giác.
 
 Hai nút **Tăng** và **Giảm** chọn tần số điện và chiều quay trong mô phỏng. Mô hình dùng V/f vòng hở, tăng/giảm tối đa 1,8 Hz mỗi chu kỳ PWM 100 µs. RPM đồng bộ được tính bằng `120 × f / số cực từ`. RPM rotor có độ trượt và được đọc từ CircuitJS.
 

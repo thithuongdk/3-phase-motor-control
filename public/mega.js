@@ -1,38 +1,49 @@
+import {setCircuitFrequency, simulatedHz} from './mega-circuit.js';
+
 const byId = id => document.getElementById(id);
 const connect = byId('connect');
 const hz = byId('hz');
 const slider = byId('slider');
-const apply = byId('apply');
 const stop = byId('stop');
 const status = byId('status');
 const encoder = new TextEncoder();
 const supported = Boolean(navigator.serial);
 let session = null;
+let previewHz = 0;
+
+function targetHz() {
+  return session?.target ?? previewHz;
+}
 
 function render() {
   const online = session?.ready === true;
+  const enabled = !session || online;
   const value = hz.valueAsNumber;
-  const reverse = online && value * session.target < 0;
+  const reverse = value * targetHz() < 0;
   const waiting = online && session.pending !== null;
   const blocked = online && session.coasting;
   const valid = hz.validity.valid && Number.isInteger(value);
 
   status.dataset.online = String(online);
-  byId('target').textContent = online ? session.target + ' Hz' : '—';
-  byId('actual').textContent = online ? session.actual + ' Hz' : '—';
-  apply.disabled = !online || !valid || waiting || blocked || reverse;
-  stop.disabled = !online;
-  const canStep = online && session.version === 2 && !blocked && !waiting;
-  byId('minus').disabled = !canStep || session.target <= -50;
-  byId('plus').disabled = !canStep || session.target >= 50;
+  byId('target-label').textContent = online ? 'Board đã nhận' : 'Mức mô phỏng';
+  byId('actual-label').textContent = online ? 'Board đang phát' : 'Đang mô phỏng';
+  byId('target').textContent = enabled ? targetHz() + ' Hz' : '—';
+  byId('actual').textContent = enabled ? (online ? session.actual : simulatedHz()) + ' Hz' : '—';
+  stop.disabled = !enabled;
+  const canStep = enabled && !blocked && !waiting;
+  slider.disabled = !canStep;
+  hz.disabled = !enabled;
+  hz.readOnly = waiting || blocked;
+  byId('minus').disabled = !canStep || targetHz() <= -50;
+  byId('plus').disabled = !canStep || targetHz() >= 50;
 
-  let note = 'Chọn tần số và bấm Gửi lệnh để áp dụng.';
-  if (!online) note = 'Cần kết nối với sketch mega_web để gửi lệnh.';
+  let note = online ? 'Điều khiển trực tiếp Mega qua USB.' : 'Chỉ chạy mô phỏng CircuitJS.';
+  if (!enabled) note = 'Đang chuyển kết nối USB…';
   else if (waiting) note = 'Đang chờ board xác nhận…';
   else if (blocked) note = 'Đã tắt ngõ ra. Chờ rotor dừng hẳn trước khi chạy lại.';
   else if (!valid) note = 'Nhập số nguyên từ −50 đến +50 Hz.';
   else if (reverse) note = 'Bấm Dừng trước khi đổi chiều.';
-  else if (session.version === 1) note = 'Nạp sketch v2 để sử dụng nút Tăng và Giảm.';
+  else if (value !== targetHz()) note = 'Chưa áp dụng mức mới.';
   else if (value && Math.abs(value) < 17) note = 'Dưới 17 Hz, mỗi bước chỉ phát xung khoảng 10 ms.';
   byId('note').textContent = note;
 }
@@ -49,11 +60,12 @@ hz.oninput = () => {
   render();
 };
 function step(delta) {
-  const target = session.target;
+  const target = targetHz();
   const next = Math.max(-50, Math.min(50, target + delta));
   const value = next * target < 0 ? 0 : next;
   select(value);
-  send(value, delta > 0 ? 'UP' : 'DOWN');
+  if (session?.version === 2) send(value, delta > 0 ? 'UP' : 'DOWN');
+  else send(value);
 }
 
 byId('minus').onclick = () => step(-5);
@@ -64,6 +76,7 @@ async function close(s, message) {
   s.closing = true;
   clearInterval(s.timer);
   s.ready = false;
+  setCircuitFrequency(0);
   connect.disabled = true;
   status.textContent = message;
   select(0);
@@ -75,6 +88,8 @@ async function close(s, message) {
   s.writer?.releaseLock();
   try { await s.port.close(); } catch {}
   session = null;
+  status.textContent = 'Mô phỏng · ' + message;
+  render();
   connect.disabled = false;
   connect.textContent = 'Kết nối USB';
 }
@@ -87,7 +102,14 @@ function write(s, command) {
 
 function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
   const s = session;
-  if (!s?.ready || document.hidden) return;
+  if (document.hidden) return;
+  if (!s) {
+    previewHz = hertz;
+    setCircuitFrequency(hertz);
+    select(hertz);
+    return;
+  }
+  if (!s.ready) return;
   if (hertz === 0) select(0);
   s.pending = hertz;
   s.sentAt = performance.now();
@@ -96,8 +118,17 @@ function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
 }
 
 stop.onclick = () => send(0);
-apply.onclick = () => {
-  if (!apply.disabled) send(hz.valueAsNumber);
+function commitFrequency() {
+  const value = hz.valueAsNumber;
+  if (session && (!session.ready || session.coasting || session.pending !== null)) return;
+  if (!hz.validity.valid || !Number.isInteger(value) || value * targetHz() < 0) return;
+  if (value !== targetHz()) send(value);
+}
+
+slider.onchange = commitFrequency;
+hz.onkeydown = event => {
+  if (event.key === 'Enter' && !event.repeat) commitFrequency();
+  if (event.key === 'Escape') select(targetHz());
 };
 
 function receive(s, line) {
@@ -124,6 +155,7 @@ function receive(s, line) {
   }
   s.target = target;
   s.actual = actual;
+  setCircuitFrequency(actual, true);
   s.coasting = Boolean(coast);
   if (s.pending === target) s.pending = null;
   status.textContent = 'Đã kết nối USB · Mega 2560 · v' + version;
@@ -167,6 +199,8 @@ connect.onclick = async () => {
     port = await navigator.serial.requestPort();
     await port.open({baudRate:115200});
     const s = {port, ready:false, pending:null, started:performance.now()};
+    previewHz = 0;
+    setCircuitFrequency(0);
     session = s;
     s.reader = port.readable.getReader();
     s.writer = port.writable.getWriter();
@@ -180,7 +214,7 @@ connect.onclick = async () => {
     const message = error.name === 'NotFoundError' ? 'Chưa chọn cổng USB.'
       : 'Không mở được USB. Đóng Serial Monitor và kiểm tra cổng.';
     if (session) return close(session, message);
-    status.textContent = message;
+    status.textContent = 'Mô phỏng · ' + message;
     connect.disabled = false;
   }
 };
@@ -193,6 +227,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) leave
 window.addEventListener('pagehide', leave);
 if (!supported) {
   connect.disabled = true;
-  status.textContent = 'Cần Chrome hoặc Edge trên máy tính và trang HTTPS hoặc localhost.';
+  status.textContent = 'Mô phỏng · USB cần Chrome hoặc Edge trên HTTPS hoặc localhost.';
 }
 select(0);
+setInterval(() => {
+  if (!session) byId('actual').textContent = simulatedHz() + ' Hz';
+}, 120);
