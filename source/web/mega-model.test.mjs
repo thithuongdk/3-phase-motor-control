@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {MegaModel, pins, steps} from '../../public/mega-model.mjs';
 
+import {createVoltageMeasurement} from './transform-signals.mjs';
+import {frameDuty} from './transform-view.mjs';
+
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('CircuitJS maps the six sketch outputs in D8 to D13 order', () => {
@@ -55,5 +58,51 @@ test('Local ramp and USB feedback use distinct frequency sources', () => {
     model.set(0, true);
     assert.equal(model.advance(170005), 0);
     assert.throws(() => model.set(51 * sign));
+  }
+});
+
+test('Four original tabs, hardware downloads and direct Mega controls', () => {
+  const html = read('../../public/index.html');
+  const panels = [...html.matchAll(/role="tab"[^>]+aria-controls="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(panels, ['circuit-panel', 'measurements', 'transforms', 'hardware']);
+  for (const id of [...panels, 'rotor', 'frequency-chart', 'uvw-figure', 'alphabeta-figure',
+    'dq-figure', 'mega-source', 'mega-pinmap', 'poles', 'inertia', 'stop', 'minus', 'plus']) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.match(html, /href="mega_web.zip" download/);
+  assert.match(html, /href="mega-inverter.circuitjs" download/);
+});
+
+test('UVW duty uses D8–D10 and accounts for gaps between commutations', () => {
+  for (const hz of [-25, 5, 25]) {
+    const model = new MegaModel();
+    model.set(hz);
+    const points = [];
+    const period = 1 / Math.abs(hz);
+    for (let us = 0; us < period * 1e6; us += 5) {
+      const mask = model.advance(us);
+      if (mask !== points.at(-1)?.mask) points.push({time: us / 1e6, mask});
+    }
+    for (const bit of [32, 16, 8]) {
+      const duty = frameDuty(points, period, bit, period);
+      assert.ok(Math.abs(duty - (hz === 5 ? 10 : 100 / 3)) < .05);
+    }
+  }
+});
+
+test('Clarke and Park use a 120 degree reference at the first Mega step', () => {
+  const model = new MegaModel();
+  const measure = createVoltageMeasurement();
+  const motor = {getVoltage: pin => [-150, 0, 300, 0, -150, 0][pin]};
+  model.set(25);
+  for (let us = 0; us <= 100; us += 5) measure.sample(us / 1e6, motor, model);
+  const {raw} = measure.read();
+  assert.ok(Math.abs(raw.d - 300) < 1e-6 && Math.abs(raw.q) < 1e-6);
+  for (const hz of [-25, 25]) {
+    model.set(0);
+    model.set(hz);
+    const initial = model.electricalAngle;
+    model.advance(model.time + 1000);
+    assert.equal(Math.sign(model.electricalAngle - initial), -Math.sign(hz));
   }
 });

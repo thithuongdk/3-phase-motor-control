@@ -1,6 +1,6 @@
 // Ve tan so dien dang phat va tan so dat theo thoi gian mo phong.
 // Truc ngang dung giay mo phong, nhan hien thi ms. Tan so tinh bang Hz.
-export function drawFrequencyPlot(canvas, history, elapsed, maxHz) {
+export function drawFrequencyPlot(canvas, history, elapsed, maxHz, signed = false) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return;
@@ -20,17 +20,18 @@ export function drawFrequencyPlot(canvas, history, elapsed, maxHz) {
   const top = 14;
   const right = width - 15;
   const bottom = height - 30;
-  const end = Math.max(.01, elapsed);
-  const start = Math.max(0, end - .03);
+  const end = Math.max(signed ? .1 : .01, elapsed);
+  const start = Math.max(0, end - (signed ? .5 : .03));
   const x = time => left + (time - start) / (end - start) * (right - left);
-  const y = hz => bottom - hz / maxHz * (bottom - top);
+  const minHz = signed ? -maxHz : 0;
+  const y = hz => bottom - (hz - minHz) / (maxHz - minHz) * (bottom - top);
 
   ctx.font = '11px system-ui, sans-serif';
   ctx.strokeStyle = '#34475d';
   ctx.fillStyle = '#bbccdf';
   ctx.beginPath();
   for (let tick = 0; tick <= 4; tick++) {
-    const hz = maxHz * tick / 4;
+    const hz = minHz + (maxHz - minHz) * tick / 4;
     const row = y(hz);
     ctx.moveTo(left, row);
     ctx.lineTo(right, row);

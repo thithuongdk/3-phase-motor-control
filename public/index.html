@@ -2,121 +2,367 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Arduino Mega 2560 · Điều khiển ba pha</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arduino Mega 2560 · Nghịch lưu IGBT ba pha</title>
 <style>
-:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0b1020;color:#eef5ff;--blue:#78d9ff;--muted:#b5c4da;--line:#33415b}
-*{box-sizing:border-box}
-body,h1,p,dl,dd{margin:0}
-main{max-width:1660px;margin:auto;padding:16px}
-a{color:var(--blue);text-underline-offset:4px}
-nav,header,.row,.scale{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{font-size:14px;flex-wrap:wrap;color:var(--muted)}
-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-header{margin:18px 0 14px;flex-wrap:wrap}
-h1{font-size:clamp(26px,5vw,34px);letter-spacing:-.035em}
-header p,dt,.scale,.note,details{color:var(--muted);font-size:14px}
-button,input{font:inherit;font-weight:650}
-button{border:1px solid #526988;border-radius:9px;background:#22334f;padding:11px 18px;color:inherit;cursor:pointer}
-button:disabled{opacity:.55;cursor:default}
-button:enabled:hover{filter:brightness(1.18)}
-:focus-visible{outline:3px solid #fcd34d;outline-offset:3px}
-section{background:#131e32;border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.connection{padding:14px 22px;border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:10px;align-items:center}
-.connection:before{content:'';border-radius:50%;width:9px;height:9px;background:#93a6c2;flex:none}
-.connection[data-online=true]:before{background:#59ecc0}
-.controls{padding:16px clamp(16px,4vw,34px)}
-label{display:block;text-align:center;color:var(--muted)}
-.row{justify-content:center;margin:5px 0 12px}
-.row button{padding:11px clamp(6px,2vw,16px);white-space:nowrap}
-.row button small{display:block;color:var(--blue);font-size:12px;font-weight:500}
-@media(max-width:400px){.row{gap:6px}input#hz{font-size:32px}}
-input[type=number]{appearance:textfield;background:transparent;border:0;border-bottom:1px dashed #637c97;color:var(--blue);width:3.1em;text-align:center;font-size:clamp(38px,7vw,58px);font-variant-numeric:tabular-nums}
-input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
-input[type=range]{width:100%;margin:6px 0;accent-color:var(--blue);cursor:pointer;height:32px}
-.scale{position:relative;font-variant-numeric:tabular-nums}
-.scale span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
-#stop{width:100%;margin:14px 0 8px;font-size:18px;padding:12px;background:#ad263d;border-color:#f06173;color:white}
-.note{min-height:1.5em;text-align:center}
-dl{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:#101a2b;text-align:center;padding:16px 0}
-dl div+div{border-left:1px solid var(--line)}
-dd{font-weight:650;font-size:24px;font-variant-numeric:tabular-nums}
-#actual{color:#74e6c7}
-aside,details{margin-top:18px;font-size:14px}
-aside{border-left:3px solid #f4b868;padding-left:13px;color:#eed5b6}
-summary{cursor:pointer;color:var(--blue);font-weight:600}
-li{margin-bottom:6px}
-@media(max-width:480px){header{margin:18px 0 14px}header button{width:100%}.scale,dt{font-size:13px}.connection{padding:12px 16px}}
-.workspace{display:grid;grid-template-columns:minmax(355px,30%) minmax(0,1fr);gap:16px;align-items:start}
-.controls{padding:14px 16px}
-.row{gap:8px}
-.row button{min-width:0;flex:1;padding:10px 3px;font-size:19px}
-input[type=number]{font-size:40px}
-#schematic{display:flex;flex-direction:column;background:#101a2b}
-.simhead,.readings{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;padding:10px 16px}
-.simhead h2{font-size:17px;margin:0}
-.simhead button{font-size:13px;padding:6px 10px}
-.viewport{overflow-x:auto;background:#000;height:clamp(400px,34vw,650px)}
-iframe{display:block;border:0;width:100%;height:100%}
-#schematic:fullscreen .viewport{flex:1}
-@media(max-width:720px){iframe{min-width:730px}.viewport{height:410px}.viewport:before{display:block;content:"Cuộn ngang để xem toàn bộ sơ đồ →";color:var(--blue);font-size:13px;text-align:center;padding:5px;position:sticky;left:0}iframe{height:calc(100% - 30px)}}
-.readings{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.readings strong{color:#74e6c7}
-.mapping{padding:0 16px 12px;color:var(--muted);font-size:13px}
-@media(max-width:980px){.workspace{grid-template-columns:1fr}main{max-width:850px}.row button{max-width:146px}}
-@media(max-width:480px){main{padding:12px}.controls{padding:12px}.simhead h2{font-size:15px}.row button{font-size:16px}}
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1020;color:#f0f4fe}
+*{box-sizing:border-box}body{margin:0}
+main{min-height:100vh;min-height:100dvh;padding:12px clamp(10px,2vw,24px);display:flex;flex-direction:column;gap:10px}
+main[data-view="circuit-panel"]{height:100vh;height:100dvh;overflow:hidden}
+h1{font-size:clamp(22px,2.35vw,32px);margin:0;line-height:1.1;letter-spacing:-.025em}
+p{margin:0;color:#b6c3d8}.top{display:flex;justify-content:space-between;gap:7px 24px;align-items:center;flex-wrap:wrap;padding:3px 0}
+.project-credits{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:12px}
+.project-credits dt{color:#b6c3d8}.project-credits dd{margin:0;color:#f0f4fe;font-size:13px;font-weight:650}
+.dashboard-toolbar{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:7px 10px;border:1px solid #333d55;border-radius:8px;background:#141c2f;min-width:0}
+.control-actions{display:flex;gap:5px;flex-wrap:wrap}
+.control{display:grid;gap:4px;color:#d3def2;font-size:13px}.control strong{color:#f0f4fe}button{font:inherit;border:1px solid #5e7090;border-radius:6px;padding:7px 10px;background:#26334a;color:#f0f4fe}
+button{cursor:pointer}button:disabled{opacity:.6}
+.level-buttons{display:flex;align-items:center;gap:6px}.level-buttons output{min-width:7em;text-align:center;color:#f0f4fe;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
+.control select{font:inherit;padding:8px;border:1px solid #5e7090;border-radius:6px;background:#17253a;color:#f0f4fe}
+.usb-frequency{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:7px 10px;border:1px solid #385449;border-radius:8px;background:#111d22;min-width:0}
+.usb-reading{display:flex;align-items:baseline;gap:8px;min-width:0}
+.usb-frequency h2{margin:0;font-size:13px}.usb-frequency p{font-size:12px}.usb-frequency strong{color:#86efac;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.usb-source{display:inline-flex;align-items:center;gap:6px;color:#d3eadd;font-size:12px;cursor:pointer}.usb-source .direction-track{width:42px;height:24px;flex-shrink:0}.usb-source .direction-track::before{width:16px;height:16px}
+#mega-source:checked+.direction-track::before{transform:translateX(18px);background:#86efac}#mega-source:focus-visible+.direction-track{outline:2px solid #7dd3fc;outline-offset:2px}#mega-source:disabled+.direction-track{opacity:.55}
+.stator{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}.stator span{border:1px solid currentColor;border-radius:6px;padding:3px 4px;font-size:12px}.stator .u{color:#67e8f9}.stator .v{color:#fbbf24}.stator .w{color:#c4b5fd}
+.direction-track{position:relative;height:30px;border:1px solid #71839c;border-radius:16px;background:#26334a}.direction-track::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#7dd3fc}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.values{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;flex-basis:100%;padding-top:5px;border-top:1px solid #333d55;font-size:12px;color:#b6c3d8}.values strong{color:#f0f4fe;font-variant-numeric:tabular-nums}
+.dashboard-panels{flex:1;min-width:0;min-height:0}
+.simulation-tabs{position:sticky;top:0;z-index:1;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #38505a;background:#0b1020}
+.simulation-tabs button{padding:7px clamp(7px,1.1vw,16px);background:transparent;border-color:transparent;border-radius:6px 6px 0 0;color:#c1d2e3;font-size:14px}
+.simulation-tabs button[aria-selected=true]{background:#162436;border-color:#38505a;border-bottom-color:#7dd3fc;color:#f0f4fe;font-weight:650}
+.simulation-tabs button:focus-visible,#time-scale:focus-visible{outline:2px solid #7dd3fc;outline-offset:-2px}
+.transform-panel{container-type:inline-size;border:1px solid #38505a;border-radius:8px;background:#0b1325;padding:14px;display:grid;gap:12px;font-size:13px}
+.transform-panel h2{font-size:clamp(17px,2.1vw,24px);margin:0}
+.transform-tools{display:flex;align-items:end;gap:12px 18px;flex-wrap:wrap}
+.transform-pace{margin-bottom:2px;font-variant-numeric:tabular-nums;color:#b6c3d8}
+.vector-filter-switch{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:3px 8px;border:1px solid #38505a;border-radius:7px;cursor:pointer;color:#e0eaf9}
+.vector-filter-switch .direction-track{width:56px;flex-shrink:0}
+#vector-filter:checked+.direction-track::before{transform:translateX(26px);background:#86efac}
+#vector-filter:focus-visible+.direction-track{outline:2px solid #7dd3fc;outline-offset:3px}
+#vector-filter-status{min-width:2em;text-align:center;color:#c1d2e3}
+.transform-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.transform-card{margin:0;position:relative;min-width:0;border:1px solid #47749e;border-radius:11px;background:linear-gradient(#122c47,#0a1427 35%);display:grid;grid-template-rows:auto auto 1fr;align-items:start}
+.transform-card:not(:last-child)::after{content:'→';position:absolute;top:49%;right:-14px;width:14px;text-align:center;color:#9acbf8;font-size:15px}
+.transform-card figcaption{text-align:center;padding:12px 5px 0}
+.transform-card h3{margin:0;font-size:25px;line-height:1.1}
+.transform-card figcaption p{margin-top:4px;color:#e0eaf9;font-size:13px;font-weight:650}
+.transform-card canvas{display:block;width:100%;height:210px}
+.transform-readouts{display:flex;justify-content:center;align-items:center;align-content:center;gap:4px 10px;flex-wrap:wrap;padding:3px 8px 10px;text-align:center;color:#b6c3d8;font-variant-numeric:tabular-nums}
+.transform-readouts strong{color:#e0eaf9}
+.transform-explain{font-size:13px;line-height:1.45}
+@container (max-width:680px){.transform-flow{grid-template-columns:1fr;gap:16px}.transform-card:not(:last-child)::after{content:'↓';top:auto;right:calc(50% - 7px);bottom:-17px}.transform-card canvas{height:220px}}
+.motor-card{padding:12px;display:grid;gap:9px;justify-items:center;text-align:center;border:1px solid #385449;border-radius:8px;background:#111d22;min-width:0}
+.motor-card h2{font-size:16px;color:#86efac;margin:0}
+.rotor-housing{width:clamp(96px,19vh,158px);aspect-ratio:1;display:grid;place-items:center;border:2px solid #66837b;border-radius:50%;box-shadow:inset 0 0 0 8px #243933,inset 0 0 0 11px #455e56;background:#132125}
+.rotor-face{width:73%;aspect-ratio:1;border-radius:50%;position:relative;border:4px solid #9bc3b4;background:conic-gradient(from -19deg,#9ad8bd 0deg 38deg,#243531 38deg 100deg,#618d7e 100deg 140deg,#243531 140deg 220deg,#618d7e 220deg 260deg,#243531 260deg 360deg)}
+.rotor-face::before{content:'';position:absolute;inset:30%;border-radius:50%;background:#adc7be;border:6px solid #465d54}
+.rotor-face::after{content:'';position:absolute;top:7px;left:50%;width:9px;height:22px;border-radius:5px;background:#fcd48c;transform:translateX(-50%)}
+.rpm{display:block;font-size:28px;font-variant-numeric:tabular-nums;color:#f2fcf6}
+.rotor-status{font-size:13px;color:#d3eadd}
+.rotor-note{font-size:12px;line-height:1.35}
+.inertia-control{width:100%;padding-top:10px;border-top:1px solid #385449;text-align:left}
+.inertia-control input{width:100%}
+.inertia-control output{font-variant-numeric:tabular-nums}
+#circuit-panel,.schematic{height:100%;min-width:0;min-height:0}
+.circuit-view{display:grid;grid-template-columns:minmax(0,1fr) clamp(160px,16vw,220px);grid-template-rows:minmax(0,1fr);gap:9px;align-items:start}
+.schematic{position:relative}
+#circuit{display:block;width:100%;height:100%;border:1px solid #333d55;border-radius:8px;background:#000}
+.circuit-status{position:absolute;bottom:8px;left:8px;max-width:calc(100% - 16px);pointer-events:none}
+.scope-guide,.speed-guide,.component-guide,.frequency-panel{border:1px solid #38505a;border-radius:8px;background:#111b29;color:#d2def2;padding:12px;font-size:14px}
+.scope-guide summary,.speed-guide summary,.component-guide summary{cursor:pointer;color:#f0f4fe;font-weight:650}
+.scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.scope-grid>div{padding:6px 8px;border-left:2px solid #7dd3fc;background:#162436}
+.scope-grid dt{font-weight:650;color:#f0f4fe;margin-bottom:4px;overflow-wrap:anywhere}
+.scope-grid dd{margin:0;line-height:1.35}
+.scope-units,.speed-guide p,.component-guide p{line-height:1.45;font-size:13px;margin:8px 0 0}
+.component-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:12px}
+.component-grid h3{font-size:15px;margin:0 0 8px;color:#f0f4fe}
+.component-guide a{color:#7dd3fc}
+.pinout{width:100%;max-width:400px;border-collapse:collapse;font-size:13px}
+.pinout th,.pinout td{padding:4px 8px;border:1px solid #38505a;text-align:left}
+.pinout th{background:#162436;color:#f0f4fe}
+.frequency-panel h2{font-size:17px;margin:0;color:#f0f4fe}
+.frequency-panel h3{font-size:15px;margin:10px 0 5px;color:#f0f4fe}
+.frequency-panel p{font-size:13px;line-height:1.4;margin:6px 0 0}
+.frequency-legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;color:#c5d3e4;font-size:13px}
+.frequency-legend .emitted{color:#86efac}.frequency-legend .command{color:#f9c89f}
+.frequency-chart{display:block;width:100%;height:clamp(190px,34vh,340px);border-radius:6px;background:#0e1724}
+.chart-unit{display:block;color:#b6c3d8;font-size:11px}
+.chart-unit.time{text-align:right}
+.startup-times{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.startup-times>div{flex:1 1 200px;padding:7px 9px;background:#162436;border-radius:5px}
+.startup-times dt{color:#b6c3d8;font-size:13px}.startup-times dd{margin:4px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+.measurements{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);align-items:start;gap:12px}
+.measurement-stack,.hardware{display:grid;min-width:0;gap:10px}
+.measurement-stack details,.hardware details{line-height:1.45}
+#scope-guide,#speed-guide,#speed-levels,#mega-frequency,#mega-pinmap,#component-guide{scroll-margin-top:42px}
+.level-guide{border:1px solid #38505a;border-radius:8px;background:#111b29;padding:11px 12px}
+.level-guide summary{cursor:pointer;color:#f0f4fe;font-weight:650}.level-guide p{margin:8px 0 0}
+.resource-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 13px}
+.speed-values{margin:10px 0 0;display:grid;gap:7px}
+.speed-values>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px}
+.speed-values dt{color:#c1d2e3;font-size:13px}
+.speed-values dd{margin:0;color:#f0f4fe;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.exit-schematic{display:none}
+#schematic.expanded{position:fixed;inset:0;width:100%;height:100%;z-index:3}
+#schematic:is(:fullscreen,.expanded){display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:end;gap:5px;background:#0b1020;padding:5px;overflow:hidden}
+#schematic:is(:fullscreen,.expanded) #circuit{border-radius:0}
+#schematic:is(:fullscreen,.expanded) .circuit-status{bottom:52px}
+#schematic:is(:fullscreen,.expanded) .exit-schematic{display:inline-flex}
+@media(max-width:1200px){.scope-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}}
+#loading,#solver{width:fit-content;margin-top:4px;padding:4px 7px;border-radius:4px;background:#141c2f;color:#f9c89f;font-size:12px}.help{font-size:13px}.help a{color:#7dd3fc} [hidden]{display:none!important}
+@media(max-width:850px){.dashboard-toolbar,.measurements{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:660px){.motor-card{padding:8px;gap:6px}.rotor-housing{width:clamp(84px,17vh,115px)}.rpm{font-size:23px}}
+@media(max-width:560px){
+  main{gap:7px;padding:7px 8px}.top{padding:0}.project-credits{gap:3px 14px}.project-credits dt{font-size:11px}
+  .dashboard-toolbar{gap:5px}.controls,.usb-frequency{padding:5px 7px;gap:4px 6px}.dashboard-toolbar button{font-size:12px;padding:5px 7px}
+  .level-buttons{gap:4px}.level-buttons output{font-size:12px;min-width:6.5em}.simulation-tabs button{font-size:12px}
+}
+
+.board-map{border:1px solid #38505a;border-radius:8px;background:#111b29;padding:16px;display:grid;gap:14px;min-width:0;font-size:14px;line-height:1.5;scroll-margin-top:12px}
+.board-map h2{font-size:22px;margin:0}.board-map h3{font-size:17px;margin:0 0 8px}.board-map p{font-size:14px;line-height:1.5}.board-map a{color:#7dd3fc}
+.board-map figure{margin:0}.board-map img{display:block;width:100%;max-width:1000px;height:auto;border-radius:6px}.board-map figcaption{margin-top:6px;color:#b6c3d8}
+.board-table-wrap{overflow:auto;max-width:100%}.board-table{width:100%;border-collapse:collapse;font-size:14px}.board-table th,.board-table td{border:1px solid #38505a;padding:8px 10px;text-align:left;vertical-align:top}.board-table th{background:#192b40;color:#f0f4fe}.board-table td:first-child{font-weight:650}.board-table code{white-space:nowrap;color:#a5e3ff}.board-headers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.board-table caption{text-align:left;font-size:16px;font-weight:650;margin-bottom:8px}.board-map .used-pin{background:#173142}.board-map td small{display:block;color:#b6c3d8;font-size:13px}.board-map .connection-note{padding:10px 12px;border-left:3px solid #7dd3fc;background:#162436}.board-map ul{margin:0;padding-left:22px;color:#d2def2}.board-map li+li{margin-top:7px}
+@media(max-width:720px){.board-map{padding:12px}.board-headers{grid-template-columns:1fr}.board-table th,.board-table td{padding:7px}.io-table{min-width:690px}}
+#stop{background:#812b3b;border-color:#c66774}
+.manual{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;color:#d3def2}
+#hz{width:6em;padding:5px;border-radius:5px;border:1px solid #5e7090;background:#17253a;color:inherit;font:inherit}
+#slider{flex:1;min-width:100px}
+#status{max-width:240px}
+#note{color:#f9c89f}
+@media(max-width:700px),(max-height:550px){
+  main[data-view="circuit-panel"]{height:auto;overflow:visible}
+  .circuit-view{grid-template-columns:1fr;grid-template-rows:420px auto}
+  .motor-card{grid-template-columns:1fr 1fr;align-items:center}
+  .motor-card h2,.motor-card .stator{grid-column:1}.rotor-housing{grid-column:2;grid-row:1/3}
+  .motor-card>div:last-child{grid-column:1/3}
+  .schematic:not(.expanded):not(:fullscreen){overflow-x:auto}
+  .schematic:not(.expanded):not(:fullscreen) #circuit{min-width:720px}
+}
 </style>
 </head>
-<body>
-<main>
-<nav><strong>Nghịch lưu IGBT ba pha</strong><a href="mega_web.zip" download>Tải sketch Arduino (.zip)</a></nav>
-<header>
-<div><h1>Arduino Mega 2560</h1><p>Điều khiển 6 bước · USB Serial · 115200 baud</p></div>
-<button id="connect" type="button">Kết nối USB</button>
-</header>
-<div class="workspace">
-<section aria-label="Điều khiển motor">
-<p id="status" class="connection" role="status">Mô phỏng · Chưa kết nối USB</p>
-<div class="controls">
-<label for="hz">Tần số đặt (Hz)</label>
-<div class="row">
-<button id="minus" disabled>−5 Hz<small>Giảm · D3</small></button>
-<input id="hz" type="number" min="-50" max="50" value="0" step="1" required>
-<button id="plus" disabled>+5 Hz<small>Tăng · D2</small></button>
-</div>
-<p class="note">Bấm − hoặc + để đổi ngay. Nhập số rồi nhấn Enter hoặc kéo và thả thanh trượt.</p>
-<input id="slider" type="range" min="-50" max="50" step="1" value="0" aria-label="Chọn tần số điện">
-<div class="scale"><span>−50 · Nghịch</span><span>0 · Tắt</span><span>Thuận · +50</span></div>
-<button id="stop" disabled>Dừng · 0 Hz</button>
-<p class="note" id="note" aria-live="polite">Chỉ chạy mô phỏng CircuitJS.</p>
-</div>
-<dl>
-<div><dt id="target-label">Mức mô phỏng</dt><dd id="target">—</dd></div>
-<div><dt id="actual-label">Đang mô phỏng</dt><dd id="actual">—</dd></div>
+<body><main id="dashboard" data-view="circuit-panel">
+<header class="top">
+<h1>Nghịch lưu IGBT ba pha</h1>
+<dl class="project-credits">
+<div><dt>SVTH</dt><dd>Huỳnh Quốc Bảo</dd></div>
+<div><dt>GVHD</dt><dd>Th.S Nguyễn Kim Thắng</dd></div>
 </dl>
+</header>
+<div class="simulation-tabs" id="simulation-tabs" role="tablist" aria-label="Nội dung">
+<button type="button" role="tab" id="schematic-tab" aria-selected="true" aria-controls="circuit-panel">Mô phỏng</button>
+<button type="button" role="tab" id="metrics-tab" aria-selected="false" aria-controls="measurements" tabindex="-1">Thông số</button>
+<button type="button" role="tab" id="transform-tab" aria-selected="false" aria-controls="transforms" tabindex="-1">UVW → dq</button>
+<button type="button" role="tab" id="hardware-tab" aria-selected="false" aria-controls="hardware" tabindex="-1">Phần cứng</button>
+</div>
+<div class="dashboard-toolbar">
+<section class="controls" aria-label="Điều khiển Arduino Mega 2560">
+<div class="control">
+<strong>Tần số đặt · <span id="level-frequency">0 Hz</span></strong>
+<div class="level-buttons"><button id="minus" title="Giảm 5 Hz · D3" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="plus" title="Tăng 5 Hz · D2" type="button" disabled>+ Tăng</button></div>
+</div>
+<div class="control-actions"><button id="stop" type="button">Dừng</button><button id="reset" type="button">Đặt lại</button><button id="expand" type="button" aria-label="Phóng to sơ đồ">Phóng to</button></div>
+<div class="values"><span>Tần số mô phỏng <strong id="actual">0 Hz</strong></span><span id="state">Đang tải</span></div>
 </section>
-<section id="schematic" aria-label="Mô phỏng CircuitJS">
-<div class="simhead"><h2>CircuitJS · Mega 2560</h2><button id="expand">Phóng to</button></div>
-<div class="viewport"><iframe id="circuit" title="Mạch Mega 2560, driver, IGBT và motor ba pha"></iframe></div>
-<div class="readings"><span id="solver">Đang tải mạch…</span><span id="sim-time">—</span><span id="sim-hz">—</span><strong id="rpm">—</strong></div>
-<p class="mapping">Giả định D8/D9/D10 → UH/VH/WH và D11/D12/D13 → UL/VL/WL. Với cách gán pha này, mô hình 4 cực cho RPM âm khi chạy thuận và RPM dương khi chạy nghịch ở trạng thái ổn định. Bấm đúp vào từng khối để xem mạch bên trong.</p>
+<section class="usb-frequency" aria-labelledby="mega-live-title">
+<div><div class="usb-reading"><h2 id="mega-live-title">Tần số từ board</h2><strong id="board-hz">—</strong></div><p id="status" role="status">Mô phỏng · Chưa kết nối USB.</p></div>
+<button id="connect" type="button">Kết nối Mega</button>
+<label class="usb-source"><span>Nút trên board</span><input type="checkbox" id="mega-source" class="visually-hidden" role="switch" aria-label="Cho phép điều khiển Mega từ web" disabled><span class="direction-track" aria-hidden="true"></span><span>Nút mô phỏng</span></label>
 </section>
 </div>
-<aside><strong>Trước khi chạy</strong> · Ngắt nguồn công suất khi nạp, mở cổng USB và kiểm tra xung. Bản này chưa đo dòng hay tốc độ rotor. Dưới 17 Hz có khoảng nghỉ trong mỗi bước. Chờ rotor dừng hẳn trước khi đảo chiều. Nút Dừng trên web không thay thế ngắt khẩn cấp phần cứng.</aside>
-<details>
-<summary>Hướng dẫn kết nối và vận hành</summary>
-<ol>
-<li>Khi chưa kết nối, các nút chỉ điều khiển CircuitJS. Khi kết nối USB, mô phỏng bắt đầu lại ở 0 Hz và chạy theo tần số board báo. Sóng và RPM là kết quả mô phỏng.</li>
-<li>Giải nén sketch, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE. Chọn Arduino Mega 2560 và cổng USB tương ứng, rồi Upload. Đóng Serial Monitor và Serial Plotter.</li>
-<li>Dùng Chrome hoặc Edge trên máy tính cắm cáp USB dữ liệu vào Mega. Bấm Kết nối USB, chọn cổng của board và đợi xác nhận 0 Hz. Mở cổng có thể reset Mega.</li>
-<li>Hai nút nhấn thường hở dùng chung GND của Mega. Nối D2 với GND qua nút Tăng và D3 với GND qua nút Giảm. Mỗi lần nhấn thay đổi 5 Hz, kể cả khi không nối web. Nhấn cả hai để dừng, nhả cả hai trước lần bấm tiếp theo.</li>
-<li>Mỗi lần bấm − hoặc + trên web thay đổi ngay 5 Hz từ mức board đã nhận. Để chọn từng Hz, nhập số rồi nhấn Enter hoặc thả thanh trượt ở mức cần đặt. Để đảo chiều, bấm Dừng, chờ rotor đứng yên, chọn dấu ngược và gửi lại. Khi kết nối USB, board báo tần số điện mỗi 100 ms.</li>
-<li>Giữ tab ở phía trước. Khi ẩn trang, web yêu cầu dừng và ngắt kết nối. Sau 750 ms không có heartbeat, sketch tắt 6 ngõ ra. Kết nối lại luôn bắt đầu từ 0 Hz.</li>
-</ol>
+<div class="dashboard-panels">
+<section class="circuit-view" id="circuit-panel" role="tabpanel" aria-labelledby="schematic-tab" tabindex="0">
+<div class="schematic" id="schematic">
+<iframe id="circuit" title="Sơ đồ ngang Arduino Mega 2560, ba bo driver, ba module IGBT và động cơ"></iframe>
+<div class="circuit-status">
+<p id="loading" role="status">Đang nạp CircuitJS và mô hình Mega 2560…</p>
+<p id="solver" role="status" hidden>CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.</p>
+</div>
+<button type="button" class="exit-schematic" id="exit-schematic">Thoát toàn màn hình</button>
+</div>
+<section class="motor-card" aria-labelledby="motor-title">
+<h2 id="motor-title">Mô phỏng động cơ</h2>
+<div class="stator" aria-label="12 cuộn stator trong 4 nhóm ba pha"><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div>
+<div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
+<div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
+</section>
+</section>
+<section class="measurements" id="measurements" role="tabpanel" aria-labelledby="metrics-tab" tabindex="0" hidden>
+<div class="measurement-stack">
+<section class="frequency-panel" id="mega-frequency" aria-labelledby="frequency-title">
+<h2 id="frequency-title">Tần số đầu ra Mega 2560 trong mô phỏng</h2>
+<div class="manual"><label for="hz">Đặt tần số (Hz)</label><input id="hz" type="number" min="-50" max="50" step="1" value="0" required><input id="slider" aria-label="Đặt tần số điện" type="range" min="-50" max="50" step="1" value="0"></div>
+<p>Nhấn Enter sau khi nhập số hoặc thả thanh trượt để áp dụng. Nút − và + đổi ngay 5 Hz.</p><p id="note" role="status"></p>
+<div class="frequency-legend"><span>Thời gian mô phỏng <strong id="simtime">0 ms</strong></span><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tần số đặt <strong id="frequency-command">0 Hz</strong></span></div>
+<span class="chart-unit">Tần số điện (Hz)</span>
+<canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện Mega đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
+<span class="chart-unit time">Thời gian mô phỏng (ms)</span>
+<p>Đường liền biểu diễn tần số điện đang phát. Đường đứt biểu diễn mức đặt. Mỗi vòng điện có 6 bước, mỗi bước 60°. Khi có USB, mạch lấy tần số Mega báo về mỗi 100 ms.</p>
+<h3>Độ trễ khi khởi động</h3>
+<dl class="startup-times">
+<div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
+<div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
+</dl>
+<p>Khi khởi động, độ lớn tần số bằng mức đặt hoặc 33 Hz nếu đặt cao hơn. Mỗi 10 ms tần số dịch 1 Hz về mức đặt. Sau khi dừng, firmware chờ ít nhất 1 giây trước khi nhận lệnh chạy lại.</p>
+<p>Đo từ khi mô phỏng nhận mức đặt mới. Thời gian thực lấy từ trình duyệt, thời gian mô phỏng và RPM lấy từ CircuitJS. Độ trễ này không đo trên motor thật.</p>
+</section>
+<details class="scope-guide" id="scope-guide">
+<summary>Cách đọc hiện sóng</summary>
+<dl class="scope-grid">
+<div><dt>I<sub>U</sub>, I<sub>V</sub>, I<sub>W</sub></dt><dd>Dòng ba dây vào động cơ. Dùng để so sánh thứ tự và biên độ các pha.</dd></div>
+<div><dt>V<sub>UV</sub> và V<sub>CE,UL</sub></dt><dd>Điện áp giữa hai pha U–V và điện áp C–E của IGBT dưới pha U.</dd></div>
+<div><dt>D8 · UH và D11 · UL</dt><dd>Xung logic 0–5 V cho nhánh trên và dưới pha U trong mô hình. Khi chuyển bước, cả sáu ngõ ra tắt ít nhất 5 µs theo lệnh của sketch.</dd></div>
+<div><dt>V<sub>GE,UH</sub> và V<sub>GE,UL</sub></dt><dd>Điện áp gate so với emitter riêng của từng IGBT. Khi tín hiệu ổn định, mức mở gần +15 V và mức tắt gần 0 V.</dd></div>
+<div><dt>I<sub>DC−,UL</sub></dt><dd>Dòng từ module pha U về bus DC−. Phép đo gồm cả dòng qua diode hồi tiếp và dòng điện dung khi chuyển mạch.</dd></div>
+</dl>
+<p class="scope-units">Các ô theo thứ tự từ trái sang phải. <strong>H</strong> là thời gian mỗi ô ngang. <strong>V/div</strong> và <strong>A/div</strong> là điện áp và dòng mỗi ô dọc.</p>
+<p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Lệnh âm đi ngược bảng từ cùng bước đầu. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
+<p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
-<footer><span>SVTH · Huỳnh Quốc Bảo</span><span>GVHD · Th.S Nguyễn Kim Thắng</span></footer>
-</main>
-<script type="module" src="mega.js?v=3"></script>
-</body>
-</html>
+<details class="level-guide help" id="speed-levels"><summary>21 mức bằng nút bấm · 101 giá trị đặt qua web</summary><p>Từ 0, mỗi lần nhấn thay đổi 5 Hz đến giới hạn ±50 Hz. Ô nhập và thanh trượt cho phép đặt từng Hz. Để đổi chiều, về 0 và chờ rotor dừng hẳn trước khi chọn chiều mới.</p>
+<p>Không có USB, các nút chỉ điều khiển mô phỏng. Khi kết nối, công tắc Nút trên board khóa lệnh đổi tần số từ web. Nút mô phỏng cho phép điều khiển trực tiếp. D2 và D3 vẫn hoạt động ở cả hai chế độ. Khi chuyển chế độ, board về 0 Hz.</p></details>
+</div>
+<aside class="measurement-stack" aria-label="Tốc độ và chiều quay động cơ">
+<details class="speed-guide" id="speed-guide" open>
+<summary>Tốc độ đặt và RPM rotor</summary>
+<dl class="speed-values">
+<div><dt>Tốc độ đồng bộ đặt</dt><dd id="target-rpm">0 RPM</dd></div>
+<div><dt>Đồng bộ theo Hz đang phát</dt><dd id="sync-rpm">0 RPM</dd></div>
+<div><dt>RPM rotor</dt><dd id="rotor-rpm-reading">0 RPM</dd></div>
+</dl>
+<label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
+<label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
+<p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
+<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × |f| / số cực (RPM). Với 4 cực, 50 Hz tương ứng 1.500 RPM đồng bộ. Giá trị hiển thị là độ lớn. Chiều rotor lấy từ bộ giải.</p>
+<p>Mức 0 tắt cả sáu ngõ ra. Rotor giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn.</p>
+<p>Với cách gán pha giả định trong mạch, lệnh dương cho rotor quay ngược chiều kim đồng hồ khi ổn định. Đối chiếu với thứ tự dây thực tế trước khi xác định chiều motor.</p>
+</details>
+</aside>
+</section>
+<section class="transform-panel" id="transforms" role="tabpanel" aria-labelledby="transform-tab" tabindex="0" hidden>
+<h2>Từ xung điều khiển đến hệ trục dq</h2>
+<div class="transform-tools">
+<label class="control" for="time-scale"><strong>Hệ số thời gian · <output id="time-scale-value" for="time-scale">2×</output></strong>
+<input id="time-scale" type="range" min="0.5" max="2" step="0.5" value="2" aria-label="Hệ số thời gian" aria-describedby="time-scale-note">
+</label>
+<p class="transform-pace">Nhịp đo được <strong id="simulation-pace">—</strong></p>
+<label class="vector-filter-switch">
+<input class="visually-hidden" id="vector-filter" type="checkbox" role="switch" aria-describedby="vector-filter-note" checked>
+<span class="direction-track" aria-hidden="true"></span>
+<span>Lọc gợn vector αβ</span>
+<strong id="vector-filter-status" aria-hidden="true">Bật</strong>
+</label>
+</div>
+<p class="transform-explain" id="time-scale-note">Kéo về 0,5× để quan sát chậm, kéo về 2× để chạy nhanh. Ô Nhịp đo được cho biết mô phỏng tiến bao nhiêu trong mỗi giây thực.</p>
+<div class="transform-flow">
+<figure class="transform-card">
+<figcaption><h3>UVW</h3><p>Xung D8, D9, D10 điều khiển khóa trên</p></figcaption>
+<canvas id="uvw-figure" role="img" aria-label="Ba xung logic trên U, V, W của Mega"></canvas>
+<div class="transform-readouts" aria-label="Tỷ lệ thời gian bật trong khoảng hiển thị"><span>U <strong id="duty-u">0%</strong></span><span>V <strong id="duty-v">0%</strong></span><span>W <strong id="duty-w">0%</strong></span></div>
+</figure>
+<figure class="transform-card">
+<figcaption><h3>αβ</h3><p>Vector quay · <span id="vector-mode">Sau lọc</span></p></figcaption>
+<canvas id="alphabeta-figure" role="img" aria-label="Vector điện áp động cơ trên hai trục alpha và beta đứng yên"></canvas>
+<div class="transform-readouts"><span>V<sub>α</sub> <strong id="vector-alpha">0 V</strong></span><span>V<sub>β</sub> <strong id="vector-beta">0 V</strong></span><span>Biên độ trước lọc <strong id="vector-raw">0 V</strong></span><span>Sau lọc <strong id="vector-filtered">0 V</strong></span></div>
+</figure>
+<figure class="transform-card">
+<figcaption><h3>dq</h3><p>Hệ trục quay</p></figcaption>
+<canvas id="dq-figure" role="img" aria-label="Vector điện áp động cơ và hai trục d, q quay theo góc điện tham chiếu"></canvas>
+<div class="transform-readouts"><span>V<sub>d</sub> <strong id="vector-d">0 V</strong></span><span>V<sub>q</sub> <strong id="vector-q">0 V</strong></span><span>θ<sub>e</sub> <strong id="vector-angle">0°</strong></span></div>
+</figure>
+</div>
+<p class="transform-explain">Ba dải UVW là xung 0–5 V của D8, D9, D10 trong mô phỏng. Đồ thị hiển thị tối đa một chu kỳ điện ở tần số hiện tại. Phần trăm là tỷ lệ thời gian bật trong khoảng hiển thị, kể cả lúc ngắt giữa các bước.</p>
+<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke dùng điện áp U–V, V–W và W–U trên ba cuộn tam giác trong CircuitJS. Mỗi mẫu lấy trung bình trong 100 µs. Bộ lọc làm mượt vector trong hệ dq rồi đổi ngược về αβ. Trục d theo góc điện suy ra từ thứ tự và tiến độ của 6 bước. Trục q đi trước d 90°. Đây là phép phân tích mô phỏng, Mega không điều khiển theo dq.</p>
+</section>
+<section class="hardware" id="hardware" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0" hidden>
+<p>Arduino Mega 2560 Rev3 · ATmega2560 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p>
+<nav class="resource-links help" aria-label="Phần cứng và tệp tải xuống">
+<a href="#mega-pinmap">Sơ đồ chân</a><a href="#component-guide">Linh kiện</a><a href="mega-inverter.circuitjs" download>Tệp mạch Mega</a><a href="mega_web.zip" download>Sketch Arduino (.zip)</a><a href="https://docs.arduino.cc/resources/pinouts/A000067-full-pinout.pdf">Pinout PDF</a><a href="https://docs.arduino.cc/resources/schematics/A000067-schematics.pdf">Sơ đồ Mega</a>
+</nav>
+<section class="board-map" id="mega-pinmap" aria-labelledby="mega-pinmap-title">
+<h2 id="mega-pinmap-title">Map chân Arduino Mega 2560 Rev3</h2>
+<p>Trong hình, cổng USB ở phía trên. Các chân D2, D3 và D8–D13 nằm trên hàng DIGITAL bên phải. Bảng dùng số D của Arduino và tên cổng của ATmega2560.</p>
+<figure><a href="assets/mega-pinout.png" target="_blank" rel="noopener"><img src="assets/mega-pinout.png" width="2571" height="2572" alt="Arduino Mega 2560 Rev3, cổng USB phía trên, hàng chân DIGITAL bên phải"></a><figcaption>Bấm hình để phóng to. <a href="https://content.arduino.cc/assets/Pinout-Mega2560rev3_latest.png">Sơ đồ chân</a> từ <a href="https://docs.arduino.cc/hardware/mega-2560/">Arduino Mega 2560 Rev3</a>.</figcaption></figure>
+<h3>Đầu vào và đầu ra của bộ điều khiển motor</h3>
+<div class="board-table-wrap" tabindex="0" role="region" aria-label="Bảng nối dây bộ điều khiển"><table class="board-table io-table" id="motor-io-table"><thead><tr><th>Tín hiệu</th><th>Arduino</th><th>ATmega2560</th><th>Chế độ</th><th>Chức năng trong mô hình</th></tr></thead><tbody>
+<tr><td>UH · U trên</td><td>D8</td><td>PH5</td><td>OUTPUT</td><td>H driver U</td></tr>
+<tr><td>UL · U dưới</td><td>D11</td><td>PB5</td><td>OUTPUT</td><td>L driver U</td></tr>
+<tr><td>VH · V trên</td><td>D9</td><td>PH6</td><td>OUTPUT</td><td>H driver V</td></tr>
+<tr><td>VL · V dưới</td><td>D12</td><td>PB6</td><td>OUTPUT</td><td>L driver V</td></tr>
+<tr><td>WH · W trên</td><td>D10</td><td>PB4</td><td>OUTPUT</td><td>H driver W</td></tr>
+<tr><td>WL · W dưới</td><td>D13</td><td>PB7</td><td>OUTPUT</td><td>L driver W · dùng chung LED L</td></tr>
+<tr><td>Tăng</td><td>D2</td><td>PE4</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · +5 Hz</td></tr>
+<tr><td>Giảm</td><td>D3</td><td>PE5</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · −5 Hz</td></tr>
+<tr><td>COM logic</td><td>GND</td><td>GND</td><td>Mốc 0 V</td><td>COM đầu vào ba driver và hai nút</td></tr>
+</tbody></table></div>
+<p class="connection-note">Tên các pha UH/UL, VH/VL, WH/WL là giả định của CircuitJS. Sketch chỉ định thứ tự D8–D13. Cần đối chiếu với dây thực tế. Mạch mô phỏng dùng logic 0–5 V, bus DC 300 V và điện trở đầu vào 180 Ω theo mô hình hiện có.</p>
+<p>Nhấn một lần thay đổi 5 Hz, giữ không lặp. Nhấn cả hai nút để dừng. Nhả cả hai ít nhất 30 ms trước khi nhấn tiếp. Hai nút hoạt động cả khi không cắm USB.</p>
+<p class="connection-note">Ngắt nguồn công suất khi cắm USB, nạp hoặc mở cổng vì Mega có thể reset. Kiểm tra riêng trạng thái D13 khi khởi động. Mốc emitter phía gate và COM logic thuộc hai phía cách ly. Firmware chưa đo dòng hay tốc độ rotor. Nút Dừng trên web không thay thế ngắt khẩn cấp phần cứng.</p>
+<h3>Nguồn, nút trên board và nạp chương trình</h3>
+<div class="board-table-wrap"><table class="board-table" id="board-service-table"><thead><tr><th>Tên trên board</th><th>Chân hoặc cổng</th><th>Chức năng</th></tr></thead><tbody>
+<tr><td>USB Type-B</td><td>Serial · D0 RX0 / D1 TX0</td><td>Cáp dữ liệu để nạp sketch và dùng Web Serial 115200 baud. Dành riêng Serial0 cho USB.</td></tr>
+<tr><td>POWER</td><td>5V, 3.3V, GND, VIN</td><td>Logic Mega dùng 5 V. GND là mốc tín hiệu số. VIN là đầu vào nguồn ngoài của board.</td></tr>
+<tr><td>RESET</td><td>Nút trên board</td><td>Khởi động lại. Sketch bắt đầu ở 0 Hz.</td></tr>
+<tr><td>L</td><td>D13 · PB7</td><td>Chung chân WL giả định. Không dùng làm đèn báo mức độc lập.</td></tr>
+<tr><td>ICSP</td><td>SPI, RESET, 5V, GND</td><td>Giắc lập trình. Quy trình thông thường dùng USB và Arduino IDE.</td></tr>
+<tr><td>ANALOG IN</td><td>A0–A15</td><td>Bản web không đọc biến trở A0.</td></tr>
+</tbody></table></div>
+<h3>Các hàng chân mở rộng</h3>
+<div class="board-headers"><div class="board-table-wrap"><table class="board-table"><caption>DIGITAL · D0–D21</caption><thead><tr><th>Chân</th><th>Phân công</th></tr></thead><tbody>
+<tr><td>D0–D1</td><td>Serial0 · USB</td></tr>
+<tr class="used-pin"><td>D2–D3</td><td>Tăng / Giảm</td></tr>
+<tr><td>D4–D7</td><td>Chưa dùng</td></tr>
+<tr class="used-pin"><td>D8–D10</td><td>UH / VH / WH</td></tr>
+<tr class="used-pin"><td>D11–D13</td><td>UL / VL / WL</td></tr>
+<tr><td>D14–D19</td><td>Serial3 / Serial2 / Serial1</td></tr>
+<tr><td>D20–D21</td><td>SDA / SCL</td></tr></tbody></table></div>
+<div class="board-table-wrap"><table class="board-table"><caption>Giắc đôi và ANALOG IN</caption><thead><tr><th>Chân</th><th>Phân công</th></tr></thead><tbody>
+<tr><td>D22–D29</td><td>PA0–PA7</td></tr>
+<tr><td>D30–D37</td><td>PC7–PC0</td></tr>
+<tr><td>D38–D41</td><td>PD7, PG2, PG1, PG0</td></tr>
+<tr><td>D42–D49</td><td>PL7–PL0</td></tr>
+<tr><td>D50–D53</td><td>SPI · MISO / MOSI / SCK / SS</td></tr>
+<tr><td>A0–A7</td><td>PF0–PF7</td></tr>
+<tr><td>A8–A15</td><td>PK0–PK7</td></tr>
+</tbody></table></div></div>
+<p><a href="https://docs.arduino.cc/resources/datasheets/A000067-datasheet.pdf">Tài liệu Mega 2560 Rev3</a> · <a href="https://docs.arduino.cc/resources/pinouts/A000067-full-pinout.pdf">Sơ đồ toàn bộ chân</a></p>
+</section>
+<details class="component-guide" id="component-guide" open>
+<summary>Arduino Mega và linh kiện công suất</summary>
+<p>Tra GPIO và phân công các chân trong <a href="#mega-pinmap">bảng chân Mega 2560</a>. Tệp mạch cần trang web để phát sáu nguồn logic theo thời gian CircuitJS.</p>
+<p>Giải nén ZIP, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE, chọn Mega 2560 và cổng USB rồi Upload. Đóng Serial Monitor và Serial Plotter. Trong Chrome hoặc Edge trên máy tính, bấm Kết nối Mega và chọn cổng của board. Kết nối bắt đầu ở 0 Hz. Khi ẩn trang, web yêu cầu dừng. Nếu mất heartbeat 750 ms, firmware tắt cả sáu ngõ ra.</p>
+<div class="component-grid">
+<section aria-labelledby="hcpl-pinout">
+<h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>
+<table class="pinout" aria-labelledby="hcpl-pinout">
+<thead><tr><th scope="col">Bên trái</th><th scope="col">Bên phải</th></tr></thead>
+<tbody>
+<tr><td>1 · N/C</td><td>8 · VCC</td></tr>
+<tr><td>2 · Anode LED</td><td>7 · VO</td></tr>
+<tr><td>3 · Cathode LED</td><td>6 · VO</td></tr>
+<tr><td>4 · N/C</td><td>5 · VEE</td></tr>
+</tbody>
+</table>
+<p>Chân 6 và 7 dùng chung ngõ ra VO. Tụ bypass 0,1 µF nằm ngoài IC, giữa VCC (8) và VEE (5). <a href="https://www.mantech.co.za/datasheets/products/HCPL-3120_BROADCOM.pdf#page=2">Datasheet Broadcom</a></p>
+<p>Chân 1 và 4 ký hiệu N/C trong sơ đồ chức năng. Broadcom nối hai chân này về mốc chung phía LED khi thử khả năng miễn nhiễu chế độ chung (CMR), tương tự cách nối trong ảnh. <a href="https://www.mantech.co.za/datasheets/products/HCPL-3120_BROADCOM.pdf#page=15">Ghi chú CMR của Broadcom</a></p>
+<p>Trong CircuitJS, bấm đúp HCPL-3120 để xem mạch tương đương của phần cách ly quang và tầng ra tích hợp. Ngõ VO kích thẳng gate IGBT qua R<sub>G</sub> = 8,2 Ω, giá trị dùng trong mô phỏng.</p>
+</section>
+<section aria-labelledby="a2415s-boundary">
+<h3 id="a2415s-boundary">Nguồn driver 24 V → 15 V cách ly</h3>
+<p>A2415S-2WR3 có công suất danh định 2 W, đầu vào 24 VDC và đầu ra ±15 V. <a href="https://www.mornsun-power.com/index/sitesearch/partlink/keyword/A2415S-2WR3.html">Tài liệu Mornsun</a></p>
+<p>Mỗi bo driver nhận 24 VDC. Hai bộ A2415S trên mỗi bo cấp riêng cho nhánh trên và nhánh dưới. Mô phỏng biểu diễn đầu ra bằng nguồn áp cách ly lý tưởng +15 V/0 V từ hai chân +Vo và COM. +Vo cấp VCC (8). COM nối VEE (5) và emitter riêng của IGBT, nên mức gate khi tắt gần 0 V.</p>
+</section>
+<section aria-labelledby="semix-module">
+<h3 id="semix-module">SEMiX402GB066HDs</h3>
+<p>Module nửa cầu IGBT 600 V, 400 A. Mỗi module có IGBT nhánh trên và nhánh dưới, mỗi IGBT có diode hồi dòng. Điểm giữa hai nhánh cấp một pha U, V hoặc W. <a href="https://www.semikron-danfoss.com/products/p/semix402gb066hds-27891100">Thông số Semikron Danfoss</a></p>
+</section>
+</div>
+</details>
+</section>
+</div>
+</main><script type="module" src="mega.js?v=4"></script></body></html>

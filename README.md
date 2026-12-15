@@ -2,7 +2,7 @@
 
 [Trang điều khiển](https://3-phase-motor-control.vercel.app/) · [Tải sketch](https://3-phase-motor-control.vercel.app/mega_web.zip) · [Đấu nối và kiểm tra](source/mega/README.md)
 
-Khi chưa kết nối USB, các nút trên trang chính điều khiển mô phỏng CircuitJS. Khi có board, web dùng Web Serial qua USB 115200 baud. Mở bằng Chrome hoặc Edge trên máy tính nối với Mega. Bấm **−5 Hz** hoặc **+5 Hz** để thay đổi ngay mức board đã nhận. Muốn đặt từng Hz, nhập số rồi nhấn Enter hoặc thả thanh trượt. Dải điều khiển từ −50 đến +50 Hz. Bấm **Dừng** và chờ rotor đứng yên trước khi đổi chiều.
+Khi chưa kết nối USB, các nút trên trang chính điều khiển mô phỏng CircuitJS. Khi có board, web dùng Web Serial qua USB 115200 baud. Mở bằng Chrome hoặc Edge trên máy tính nối với Mega. Bấm **− Giảm** hoặc **+ Tăng** để thay đổi ngay 5 Hz. Muốn đặt từng Hz, mở [Thông số](https://3-phase-motor-control.vercel.app/#measurements), nhập số rồi nhấn Enter hoặc thả thanh trượt. Dải điều khiển từ −50 đến +50 Hz. Bấm **Dừng** và chờ rotor đứng yên trước khi đổi chiều.
 
 - `source/mega/mega_web/mega_web.ino` điều khiển sáu bước, nhận nút D2/D3 và lệnh USB.
 - `source/mega/athanh1_ex.ino` là sketch dùng biến trở ban đầu.
@@ -15,7 +15,22 @@ Khi chưa kết nối USB, các nút trên trang chính điều khiển mô ph�
 
 Giả định D8, D9, D10 là UH, VH, WH và D11, D12, D13 là UL, VL, WL. Với thứ tự pha này, dấu RPM của mô hình 4 cực ngược với dấu tần số lệnh ở trạng thái ổn định. Cần đối chiếu với dây thực tế. Khi có USB, mạch dùng tần số board báo. Bước chuyển mạch, góc rotor, thời gian và RPM do bộ giải tính, không đo trực tiếp từ board. Dùng `node --test source/web/mega-model.test.mjs` để kiểm tra.
 
+## Giao diện
+
+- **Mô phỏng** hiển thị CircuitJS, stator, rotor và RPM. Khi có USB, chọn **Nút trên board** để khóa thay đổi mức từ web hoặc **Nút mô phỏng** để điều khiển trực tiếp. Đổi chế độ yêu cầu dừng. Firmware v2 vẫn nhận D2/D3 ở cả hai chế độ.
+- **Thông số** hiển thị tần số có dấu, thời gian khởi động, số cực và quán tính. Đổi số cực đặt lại mô phỏng và yêu cầu dừng nếu có kết nối USB.
+- **UVW → dq** hiển thị xung D8–D10 trong tối đa một chu kỳ điện. Điện áp trung bình từng 100 µs lấy từ CircuitJS. Góc tham chiếu bắt đầu ở 120° với thứ tự V+ W−, giảm 60° mỗi bước khi lệnh dương.
+- **Phần cứng** chứa [pinout Arduino Mega 2560 Rev3](https://content.arduino.cc/assets/Pinout-Mega2560rev3_latest.png), bảng đấu nối, tệp mạch và sketch.
+
 ## Chạy web trên máy tính
+
+Khi sửa mô hình hoặc biểu đồ, tạo lại bundle từ gốc repo.
+
+```sh
+npx --yes esbuild source/web/mega-dashboard.mjs --bundle --format=esm --minify --outfile=public/mega-circuit.js
+node --test source/web/*.test.mjs
+```
+
 
 ```sh
 python3 -m http.server 5178 --bind 127.0.0.1 --directory public

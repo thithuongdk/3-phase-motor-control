@@ -1,10 +1,11 @@
-import {setCircuitFrequency, simulatedHz} from './mega-circuit.js';
+import {setCircuitFrequency, resetCircuit} from './mega-circuit.js?v=4';
 
 const byId = id => document.getElementById(id);
 const connect = byId('connect');
 const hz = byId('hz');
 const slider = byId('slider');
 const stop = byId('stop');
+const source = byId('mega-source');
 const status = byId('status');
 const encoder = new TextEncoder();
 const supported = Boolean(navigator.serial);
@@ -17,7 +18,7 @@ function targetHz() {
 
 function render() {
   const online = session?.ready === true;
-  const enabled = !session || online;
+  const enabled = !session || (online && source.checked);
   const value = hz.valueAsNumber;
   const reverse = value * targetHz() < 0;
   const waiting = online && session.pending !== null;
@@ -25,11 +26,12 @@ function render() {
   const valid = hz.validity.valid && Number.isInteger(value);
 
   status.dataset.online = String(online);
-  byId('target-label').textContent = online ? 'Board đã nhận' : 'Mức mô phỏng';
-  byId('actual-label').textContent = online ? 'Board đang phát' : 'Đang mô phỏng';
-  byId('target').textContent = enabled ? targetHz() + ' Hz' : '—';
-  byId('actual').textContent = enabled ? (online ? session.actual : simulatedHz()) + ' Hz' : '—';
-  stop.disabled = !enabled;
+  const target = targetHz();
+  byId('level-frequency').textContent = target + ' Hz';
+  byId('setpoint').textContent = !target ? '0 · Dừng' : (target > 0 ? '+' : '') + target + (target > 0 ? ' · Thuận' : ' · Nghịch');
+  byId('board-hz').textContent = online ? session.actual + ' Hz' : '—';
+  source.disabled = !online || waiting;
+  stop.disabled = Boolean(session && !online);
   const canStep = enabled && !blocked && !waiting;
   slider.disabled = !canStep;
   hz.disabled = !enabled;
@@ -38,7 +40,8 @@ function render() {
   byId('plus').disabled = !canStep || targetHz() >= 50;
 
   let note = online ? 'Điều khiển trực tiếp Mega qua USB.' : 'Chỉ chạy mô phỏng CircuitJS.';
-  if (!enabled) note = 'Đang chuyển kết nối USB…';
+  if (online && !source.checked) note = 'Chọn Nút mô phỏng để điều khiển từ web.';
+  else if (!enabled) note = 'Đang chuyển kết nối USB…';
   else if (waiting) note = 'Đang chờ board xác nhận…';
   else if (blocked) note = 'Đã tắt ngõ ra. Chờ rotor dừng hẳn trước khi chạy lại.';
   else if (!valid) note = 'Nhập số nguyên từ −50 đến +50 Hz.';
@@ -76,6 +79,7 @@ async function close(s, message) {
   s.closing = true;
   clearInterval(s.timer);
   s.ready = false;
+  source.checked = false;
   setCircuitFrequency(0);
   connect.disabled = true;
   status.textContent = message;
@@ -91,7 +95,7 @@ async function close(s, message) {
   status.textContent = 'Mô phỏng · ' + message;
   render();
   connect.disabled = false;
-  connect.textContent = 'Kết nối USB';
+  connect.textContent = 'Kết nối Mega';
 }
 
 function write(s, command) {
@@ -109,7 +113,7 @@ function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
     select(hertz);
     return;
   }
-  if (!s.ready) return;
+  if (!s.ready || (hertz !== 0 && !source.checked)) return;
   if (hertz === 0) select(0);
   s.pending = hertz;
   s.sentAt = performance.now();
@@ -118,6 +122,13 @@ function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
 }
 
 stop.onclick = () => send(0);
+source.onchange = () => send(0);
+byId('reset').onclick = () => {
+  send(0);
+  resetCircuit();
+};
+byId('poles').onchange = () => byId('reset').click();
+
 function commitFrequency() {
   const value = hz.valueAsNumber;
   if (session && (!session.ready || session.coasting || session.pending !== null)) return;
@@ -147,6 +158,7 @@ function receive(s, line) {
     return;
   }
   if (!s.ready && (target || actual)) return;
+  if (!s.ready) source.checked = true;
   s.version = version;
   s.ready = true;
   s.lastReport = performance.now();
@@ -155,10 +167,10 @@ function receive(s, line) {
   }
   s.target = target;
   s.actual = actual;
-  setCircuitFrequency(actual, true);
+  setCircuitFrequency(actual, true, target);
   s.coasting = Boolean(coast);
   if (s.pending === target) s.pending = null;
-  status.textContent = 'Đã kết nối USB · Mega 2560 · v' + version;
+  status.textContent = coast ? 'Chờ rotor dừng hẳn.' : 'Mega 2560 · USB v' + version + (source.checked ? ' · Web + D2/D3' : ' · D2/D3');
   render();
 }
 
@@ -227,9 +239,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) leave
 window.addEventListener('pagehide', leave);
 if (!supported) {
   connect.disabled = true;
-  status.textContent = 'Mô phỏng · USB cần Chrome hoặc Edge trên HTTPS hoặc localhost.';
+  status.textContent = 'Mô phỏng · USB cần Chrome hoặc Edge.';
 }
 select(0);
-setInterval(() => {
-  if (!session) byId('actual').textContent = simulatedHz() + ' Hz';
-}, 120);

@@ -1,12 +1,9 @@
 // Ve xung UVW va vector dien ap alpha-beta/dq.
-// Duty, goc dien va dien ap dung cung khung PWM da hoan tat.
-import {pwmPeriod} from './stm32-runtime.mjs';
-import {createVoltageMeasurement} from './transform-signals.mjs';
+// Duty, goc dien va dien ap dung cung khung đo da hoan tat.
+import {samplePeriod, createVoltageMeasurement} from './transform-signals.mjs';
 
 const fullTurn = 2 * Math.PI;
-const visiblePeriods = 3;
-const timeSpan = visiblePeriods * pwmPeriod;
-const phaseBits = [1 << 2, 1 << 4, 1 << 6];
+
 const phaseLabels = ['U', 'V', 'W'];
 const cyan = '#67e8f9', amber = '#fbbf24', violet = '#c4b5fd';
 const textColor = '#d5e1f5', gridColor = '#31455f';
@@ -44,12 +41,12 @@ function arrow(ctx, x, y, endX, endY, color, width = 1.5) {
   ctx.fill();
 }
 
-function drawPwm(canvas, points, end, periods) {
+function drawGates(canvas, points, end, span, phaseBits, divisions) {
   const target = prepareCanvas(canvas);
   if (!target) return;
   const {ctx, width, height} = target;
   const left = 28, right = width - 13;
-  const span = periods * pwmPeriod;
+
   const start = end - span;
   const x = tick => left + (tick - start) / span * (right - left);
   const floor = height - 28;
@@ -59,8 +56,8 @@ function drawPwm(canvas, points, end, periods) {
 
   ctx.beginPath();
   ctx.strokeStyle = gridColor;
-  for (let period = 0; period <= periods; period++) {
-    const col = x(start + period * pwmPeriod);
+  for (let period = 0; period <= divisions; period++) {
+    const col = x(start + period * span / divisions);
     ctx.moveTo(col, 12);
     ctx.lineTo(col, floor);
   }
@@ -90,11 +87,11 @@ function drawPwm(canvas, points, end, periods) {
   arrow(ctx, left, floor, right, floor, textColor);
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
-  ctx.fillText(periods + ' chu kỳ · 100 µs/chu kỳ', (left + right) / 2, height - 9);
+  ctx.fillText(format.format(span * 1000) + ' ms', (left + right) / 2, height - 9);
 }
 
-function frameDuty(points, end, bit) {
-  let previous = end - pwmPeriod;
+export function frameDuty(points, end, bit, span) {
+  let previous = end - span;
   let mask = points.findLast(point => point.time <= previous)?.mask ?? 0;
   let highTime = 0;
   for (const point of points) {
@@ -105,7 +102,7 @@ function frameDuty(points, end, bit) {
     mask = point.mask;
   }
   if (mask & bit) highTime += end - previous;
-  return highTime / pwmPeriod * 100;
+  return highTime / span * 100;
 }
 
 function drawVector(canvas, voltage, frame, rotating) {
@@ -167,7 +164,9 @@ function drawVector(canvas, voltage, frame, rotating) {
   ctx.fill();
 }
 
-export function createTransformView(panel) {
+export function createTransformView(panel, sixStep = false) {
+  const phaseBits = sixStep ? [32, 16, 8] : [4, 16, 64];
+  const timeSpan = sixStep ? 1 : 3 * samplePeriod;
   const pwmChart = panel.querySelector('#uvw-figure');
   const alphaBetaChart = panel.querySelector('#alphabeta-figure');
   const dqChart = panel.querySelector('#dq-figure');
@@ -193,7 +192,7 @@ export function createTransformView(panel) {
     if (previousMask === highMask) return;
     previousMask = highMask;
     gates.push({time, mask: highMask});
-    while (gates.length > 1 && gates[1].time < time - timeSpan - pwmPeriod) gates.shift();
+    while (gates.length > 1 && gates[1].time < time - timeSpan - samplePeriod) gates.shift();
   }
 
   function draw() {
@@ -209,7 +208,8 @@ export function createTransformView(panel) {
       for (const chart of [pwmChart, alphaBetaChart, dqChart]) prepareCanvas(chart);
       return;
     }
-    const {raw, filtered, angle, end, index: frameIndex} = frame;
+    const {raw, filtered, angle, end} = frame;
+    const span = Math.min(end, sixStep ? (frame.hz ? 1 / frame.hz : .1) : timeSpan);
     const voltage = filter.checked ? filtered : raw;
     const values = [voltage.alpha, voltage.beta, voltage.d, voltage.q, angle * 360 / fullTurn];
     for (const [index, reading] of readouts.entries()) {
@@ -217,11 +217,11 @@ export function createTransformView(panel) {
       reading.textContent = format.format(value) + (index === 4 ? '°' : ' V');
     }
     for (const [index, label] of dutyLabels.entries()) {
-      label.textContent = format.format(frameDuty(gates, end, phaseBits[index])) + '%';
+      label.textContent = format.format(frameDuty(gates, end, phaseBits[index], span)) + '%';
     }
     rawLabel.textContent = format.format(Math.hypot(raw.alpha, raw.beta)) + ' V';
     filteredLabel.textContent = format.format(Math.hypot(filtered.alpha, filtered.beta)) + ' V';
-    drawPwm(pwmChart, gates, end, Math.min(visiblePeriods, frameIndex + 1));
+    drawGates(pwmChart, gates, end, span, phaseBits, sixStep ? 6 : 3);
     drawVector(alphaBetaChart, voltage, frame, false);
     drawVector(dqChart, voltage, frame, true);
   }

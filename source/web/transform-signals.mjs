@@ -1,9 +1,9 @@
 // Lay dien ap cac cuon U-V, V-W, W-U tu bo giai CircuitJS.
-// Tich phan theo khung PWM, bien doi Clarke/Park, roi loc trong he dq.
-import {pwmPeriod} from './stm32-runtime.mjs';
+// Tich phan theo khung đo, bien doi Clarke/Park, roi loc trong he dq.
+export const samplePeriod = .0001;
 
 export function carrierFrame(time, origin) {
-  return Math.floor((time - origin) / pwmPeriod + 1e-9);
+  return Math.floor((time - origin) / samplePeriod + 1e-9);
 }
 
 export function createVoltageMeasurement() {
@@ -18,22 +18,22 @@ export function createVoltageMeasurement() {
     frame.areaBeta += (previous.beta + beta) * elapsed / 2;
   }
 
-  // Chia tich phan cho chu ky de lay dien ap trung binh, sau do doi sang dq.
+  // Chia tich phan cho khung de lay dien ap trung binh, sau do doi sang dq.
   // Bo loc chi tiep tuc tu khung truoc khi thu tu khung va chieu con lien tuc.
   function finishFrame(end) {
     if (!frame.completeStart || frame.angle === undefined) return;
-    const alpha = frame.areaAlpha / pwmPeriod, beta = frame.areaBeta / pwmPeriod;
+    const alpha = frame.areaAlpha / samplePeriod, beta = frame.areaBeta / samplePeriod;
     if (!Number.isFinite(alpha) || !Number.isFinite(beta)) return;
     const cosine = Math.cos(frame.angle), sine = Math.sin(frame.angle);
     const d = alpha * cosine + beta * sine;
     const q = beta * cosine - alpha * sine;
-    const gain = frame.hz > 0 ? -Math.expm1(-8 * frame.hz * pwmPeriod) : .4;
+    const gain = frame.hz > 0 ? -Math.expm1(-8 * frame.hz * samplePeriod) : .4;
     const continuous = result?.index === frame.index - 1 &&
       result.running === frame.running && result.forward === frame.forward;
     const filteredD = continuous ? result.filtered.d + gain * (d - result.filtered.d) : d;
     const filteredQ = continuous ? result.filtered.q + gain * (q - result.filtered.q) : q;
     result = {
-      index: frame.index, end, angle: frame.angle, forward: frame.forward, running: frame.running,
+      index: frame.index, end, hz: frame.hz, angle: frame.angle, forward: frame.forward, running: frame.running,
       raw: {alpha, beta, d, q},
       filtered: {
         alpha: filteredD * cosine - filteredQ * sine,
@@ -43,9 +43,9 @@ export function createVoltageMeasurement() {
     };
   }
 
-  function sample(time, motor, uno) {
-    const origin = uno.carrierOrigin;
-    if (origin === undefined || time < origin) return;
+  function sample(time, motor, controller) {
+    const origin = controller.carrierOrigin ?? 0;
+    if (time < origin) return;
     const index = carrierFrame(time, origin);
     // Lay moi buoc tinh hop le, gom cac buoc ngan tai canh chuyen mach.
     // Mo hinh tam giac co ba nhanh tuong duong cho bon nhom cuon U/V/W.
@@ -58,7 +58,7 @@ export function createVoltageMeasurement() {
     if (frame?.index === index) {
       integrate(alpha, beta, time - previous.time);
     } else {
-      const start = origin + index * pwmPeriod;
+      const start = origin + index * samplePeriod;
       const contiguous = frame?.index === index - 1 && time > previous.time;
       if (contiguous) {
         const elapsed = Math.max(0, Math.min(start, time) - previous.time);
@@ -72,12 +72,12 @@ export function createVoltageMeasurement() {
       frame = {index, start, completeStart: contiguous || time === start, areaAlpha: 0, areaBeta: 0};
       if (contiguous) integrate(alpha, beta, Math.max(0, time - start));
     }
-    // Doc ke hoach PWM dang phat sau khi trang thai dau khung da cap nhat.
-    if (frame.angle === undefined && time >= frame.start + pwmPeriod / 4) {
-      frame.angle = uno.electricalAngle;
-      frame.hz = uno.hz;
-      frame.running = uno.running;
-      frame.forward = uno.forward;
+    // Doc goc tham chieu sau khi trang thai dau khung da cap nhat.
+    if (frame.angle === undefined && time >= frame.start + samplePeriod / 4) {
+      frame.angle = controller.electricalAngle;
+      frame.hz = controller.hz;
+      frame.running = controller.running;
+      frame.forward = controller.angleIncreasing ?? controller.forward;
     }
     previous = {time, alpha, beta};
   }

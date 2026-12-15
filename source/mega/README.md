@@ -15,14 +15,14 @@ Dùng hai nút nhấn thường hở nối về GND phía logic của Mega. Sket
 
 - Có thể chạy bằng nút ngay cả khi không kết nối web. Cấp nguồn ở 0 Hz. Nhả cả hai nút ổn định 30 ms rồi nhấn một nút ít nhất 30 ms. Giữ không tự lặp. Bấm cả hai để tắt ngõ ra.
 - Từ 0 Hz, bấm Tăng 10 lần đến +50, Giảm 10 lần về 0, Giảm 10 lần đến −50, rồi Tăng 10 lần về 0. Qua mỗi mốc 0, chờ ít nhất 1 giây và xác nhận rotor đứng hẳn trước khi nhấn tiếp. Mức lẻ như +2 Hz cũng dừng ở 0 khi nhấn Giảm.
-- Khi có phiên web, nút vật lý và nút Tăng/Giảm trên web thay đổi ngay cùng mức đặt. Ô nhập và thanh trượt dùng riêng cho lệnh thủ công. Mở phiên hoặc mất heartbeat sẽ dừng cả khi đang chạy bằng nút. Sau khi mất phiên, nút vật lý vẫn có thể khởi động lại bằng lần nhấn mới.
+- Khi có phiên USB, **Nút mô phỏng** cho phép thay đổi mức trên web. **Nút trên board** khóa lệnh đổi mức từ web. Chuyển chế độ đưa board về 0 Hz. Nút vật lý vẫn hoạt động ở cả hai chế độ. Ô nhập và thanh trượt dùng riêng cho lệnh thủ công. Mở phiên hoặc mất heartbeat sẽ dừng cả khi đang chạy bằng nút. Sau khi mất phiên, nút vật lý vẫn có thể khởi động lại bằng lần nhấn mới.
 
 ## Kết nối
 
 1. Ngắt nguồn công suất trước khi cắm USB, nạp hoặc mở cổng. Mega có thể reset khi mở cổng. Sketch chỉ kiểm soát chân sau khi bootloader bàn giao.
 2. Giải nén ZIP. Mở `mega_web/mega_web.ino` bằng Arduino IDE, chọn Arduino Mega or Mega 2560, ATmega2560 và đúng cổng. Upload rồi đóng Serial Monitor và Serial Plotter.
 3. Trên máy nối USB, mở trang điều khiển bằng Chrome hoặc Edge. Chọn **Kết nối USB**, chọn cổng và chờ hai chỉ số về 0 Hz.
-4. Bấm **−5 Hz** hoặc **+5 Hz** để điều khiển ngay. Có thể nhập số nguyên từ −50 đến +50 rồi nhấn Enter hoặc thả thanh trượt ở mức muốn đặt. Dấu dương chạy theo thứ tự cũ. Dấu âm đi ngược bảng. **Dừng** đưa sáu ngõ ra về LOW. Đợi rotor dừng hẳn trước khi ra lệnh ngược chiều.
+4. Bấm **− Giảm** hoặc **+ Tăng** để thay đổi ngay 5 Hz. Trong tab **Thông số**, có thể nhập số nguyên từ −50 đến +50 rồi nhấn Enter hoặc thả thanh trượt ở mức muốn đặt. Dấu dương chạy theo thứ tự cũ. Dấu âm đi ngược bảng. **Dừng** đưa sáu ngõ ra về LOW. Đợi rotor dừng hẳn trước khi ra lệnh ngược chiều.
 5. Khi kiểm tra tín hiệu hãy giữ tầng công suất ngắt. Kiểm tra cả lúc reset, timeout và khởi động lại. Trước khi thử có tải cần xác minh cách ly USB, bảo vệ quá dòng và ngắt khẩn cấp độc lập.
 
 ## Hành vi cần kiểm tra trên phần cứng
