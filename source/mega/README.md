@@ -4,6 +4,19 @@
 
 `athanh1_ex.ino` là bản ADC gốc. Bản `mega_web/mega_web.ino` giữ D8–D13 và bảng 6 bước, bỏ A0. Trang web gửi lệnh trực tiếp từ máy tính đến USB của Mega. Vercel chỉ phục vụ các file tĩnh.
 
+## Hai nút nhấn độc lập
+
+Dùng hai nút nhấn thường hở nối về GND phía logic của Mega. Sketch bật `INPUT_PULLUP`. Nút RESET có sẵn vẫn khởi động lại board.
+
+| Nút | Đấu dây | Mỗi lần nhấn |
+| --- | --- | --- |
+| Tăng | D2 → nút → GND | +5 Hz, tối đa +50 Hz |
+| Giảm | D3 → nút → GND | −5 Hz, tối thiểu −50 Hz |
+
+- Có thể chạy bằng nút ngay cả khi không kết nối web. Cấp nguồn ở 0 Hz. Nhả cả hai nút ổn định 30 ms rồi nhấn một nút ít nhất 30 ms. Giữ không tự lặp. Bấm cả hai để tắt ngõ ra.
+- Từ 0 Hz, bấm Tăng 10 lần đến +50, Giảm 10 lần về 0, Giảm 10 lần đến −50, rồi Tăng 10 lần về 0. Qua mỗi mốc 0, chờ ít nhất 1 giây và xác nhận rotor đứng hẳn trước khi nhấn tiếp. Mức lẻ như +2 Hz cũng dừng ở 0 khi nhấn Giảm.
+- Khi có phiên web, nút vật lý và nút Tăng/Giảm trên web thay đổi ngay cùng mức đặt. Ô nhập và thanh trượt dùng riêng cho lệnh thủ công. Mở phiên hoặc mất heartbeat sẽ dừng cả khi đang chạy bằng nút. Sau khi mất phiên, nút vật lý vẫn có thể khởi động lại bằng lần nhấn mới.
+
 ## Kết nối
 
 1. Ngắt nguồn công suất trước khi cắm USB, nạp hoặc mở cổng. Mega có thể reset khi mở cổng. Sketch chỉ kiểm soát chân sau khi bootloader bàn giao.
@@ -21,9 +34,9 @@
 
 ## Serial 115200 8N1
 
-Mỗi dòng kết thúc bằng LF hoặc CRLF. Board gửi `MEGA6,1,session,targetHz,appliedHz,coasting` mỗi 100 ms. Hai cờ dùng 0/1. Tần số do firmware tính, không phải kết quả đo.
+Mỗi dòng kết thúc bằng LF hoặc CRLF. Board gửi `MEGA6,2,session,targetHz,appliedHz,coasting` mỗi 100 ms. Hai cờ dùng 0/1. Tần số do firmware tính, không phải kết quả đo.
 
-Web chờ đúng định danh trước khi gửi `M6,OPEN` để bắt đầu phiên ở 0 Hz. Sau khi board xác nhận, web gửi `M6,PING` mỗi 175 ms. Lệnh đặt là `M6,SET,-25` hoặc `M6,SET,25`. Lệnh `M6,STOP` và `M6,SET,0` đều tắt ngõ ra. Board hủy phiên khi sai cú pháp hoặc quá 750 ms không có heartbeat. Khi rời tab, web cố gửi STOP rồi đóng cổng.
+Web chờ đúng định danh trước khi gửi `M6,OPEN` để bắt đầu phiên ở 0 Hz. Sau khi board xác nhận, web gửi `M6,PING` mỗi 175 ms. Lệnh `M6,UP` và `M6,DOWN` tăng hoặc giảm 5 Hz. Web vẫn nhận sketch v1 nhưng khóa hai nút này. Lệnh đặt là `M6,SET,-25` hoặc `M6,SET,25`. Lệnh `M6,STOP` và `M6,SET,0` đều tắt ngõ ra. Board hủy phiên khi sai cú pháp hoặc quá 750 ms không có heartbeat. Khi rời tab, web cố gửi STOP rồi đóng cổng.
 
 ## Kiểm tra từ gốc repo
 

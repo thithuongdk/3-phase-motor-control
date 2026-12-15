@@ -22,8 +22,9 @@ function render() {
   byId('actual').textContent = online ? session.actual + ' Hz' : '—';
   apply.disabled = !online || !valid || waiting || blocked || reverse;
   stop.disabled = !online;
-  byId('minus').disabled = value <= -50;
-  byId('plus').disabled = value >= 50;
+  const canStep = online && session.version === 2 && !blocked && !waiting;
+  byId('minus').disabled = !canStep || session.target <= -50;
+  byId('plus').disabled = !canStep || session.target >= 50;
 
   let note = 'Chọn tần số và bấm Gửi lệnh để áp dụng.';
   if (!online) note = 'Cần kết nối với sketch mega_web để gửi lệnh.';
@@ -31,6 +32,7 @@ function render() {
   else if (blocked) note = 'Đã tắt ngõ ra. Chờ rotor dừng hẳn trước khi chạy lại.';
   else if (!valid) note = 'Nhập số nguyên từ −50 đến +50 Hz.';
   else if (reverse) note = 'Bấm Dừng trước khi đổi chiều.';
+  else if (session.version === 1) note = 'Nạp sketch v2 để sử dụng nút Tăng và Giảm.';
   else if (value && Math.abs(value) < 17) note = 'Dưới 17 Hz, mỗi bước chỉ phát xung khoảng 10 ms.';
   byId('note').textContent = note;
 }
@@ -46,8 +48,16 @@ hz.oninput = () => {
   if (hz.validity.valid) slider.value = hz.value;
   render();
 };
-byId('minus').onclick = () => select(Number(slider.value) - 1);
-byId('plus').onclick = () => select(Number(slider.value) + 1);
+function step(delta) {
+  const target = session.target;
+  const next = Math.max(-50, Math.min(50, target + delta));
+  const value = next * target < 0 ? 0 : next;
+  select(value);
+  send(value, delta > 0 ? 'UP' : 'DOWN');
+}
+
+byId('minus').onclick = () => step(-5);
+byId('plus').onclick = () => step(5);
 
 async function close(s, message) {
   if (session !== s || s.closing) return;
@@ -75,13 +85,13 @@ function write(s, command) {
     .catch(() => close(s, 'Lỗi ghi USB. Kiểm tra lại board.'));
 }
 
-function send(hertz) {
+function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
   const s = session;
   if (!s?.ready || document.hidden) return;
   if (hertz === 0) select(0);
   s.pending = hertz;
   s.sentAt = performance.now();
-  write(s, hertz === 0 ? 'STOP' : 'SET,' + hertz);
+  write(s, command);
   render();
 }
 
@@ -91,9 +101,9 @@ apply.onclick = () => {
 };
 
 function receive(s, line) {
-  const frame = /^MEGA6,1,([01]),(-?\d{1,2}),(-?\d{1,2}),([01])\r?$/.exec(line);
+  const frame = /^MEGA6,([12]),([01]),(-?\d{1,2}),(-?\d{1,2}),([01])\r?$/.exec(line);
   if (!frame || s.closing || s !== session) return;
-  const [, active, target, actual, coast] = frame.map(Number);
+  const [, version, active, target, actual, coast] = frame.map(Number);
   if (Math.abs(target) > 50 || Math.abs(actual) > 50) return;
 
   if (!s.openSent) {
@@ -106,13 +116,17 @@ function receive(s, line) {
     return;
   }
   if (!s.ready && (target || actual)) return;
+  s.version = version;
   s.ready = true;
   s.lastReport = performance.now();
+  if (s.target !== target && hz.valueAsNumber === s.target) {
+    hz.value = slider.value = target;
+  }
   s.target = target;
   s.actual = actual;
   s.coasting = Boolean(coast);
   if (s.pending === target) s.pending = null;
-  status.textContent = 'Đã kết nối USB · Mega 2560';
+  status.textContent = 'Đã kết nối USB · Mega 2560 · v' + version;
   render();
 }
 

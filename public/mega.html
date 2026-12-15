@@ -28,7 +28,9 @@ section{background:#131e32;border:1px solid var(--line);border-radius:18px;overf
 .controls{padding:22px clamp(16px,4vw,34px)}
 label{display:block;text-align:center;color:var(--muted)}
 .row{justify-content:center;margin:5px 0 12px}
-.row button{width:44px;height:44px;padding:0;font-size:24px}
+.row button{padding:11px clamp(6px,2vw,16px);font-size:clamp(13px,2vw,16px);white-space:nowrap}
+.row button small{display:block;color:var(--blue)}
+@media(max-width:400px){.row{gap:6px}input#hz{font-size:32px}}
 input[type=number]{appearance:textfield;background:transparent;border:0;border-bottom:1px dashed #637c97;color:var(--blue);width:3.1em;text-align:center;font-size:clamp(38px,7vw,58px);font-variant-numeric:tabular-nums}
 input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
 input[type=range]{width:100%;margin:0;accent-color:var(--blue);cursor:pointer;height:32px}
@@ -60,12 +62,13 @@ li{margin-bottom:6px}
 <section aria-label="Điều khiển motor">
 <p id="status" class="connection" role="status">Chưa kết nối</p>
 <div class="controls">
-<label for="hz">Tần số điện muốn đặt (Hz)</label>
+<label for="hz">Đặt thủ công (Hz)</label>
 <div class="row">
-<button id="minus" aria-label="Giảm 1 Hz">−</button>
+<button id="minus" disabled>Giảm 5 Hz<small>D3</small></button>
 <input id="hz" type="number" min="-50" max="50" value="0" step="1" required>
-<button id="plus" aria-label="Tăng 1 Hz">+</button>
+<button id="plus" disabled>Tăng 5 Hz<small>D2</small></button>
 </div>
+<p class="note">Tăng và Giảm tác động ngay lên mức board đã nhận.</p>
 <input id="slider" type="range" min="-50" max="50" step="1" value="0" aria-label="Chọn tần số điện">
 <div class="scale"><span>−50 · Nghịch</span><span>0 · Tắt</span><span>Thuận · +50</span></div>
 <div class="buttons"><button id="apply" disabled>Gửi lệnh</button><button id="stop" disabled>Dừng · 0 Hz</button></div>
@@ -82,11 +85,12 @@ li{margin-bottom:6px}
 <ol>
 <li>Giải nén sketch, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE. Chọn Arduino Mega 2560 và cổng USB tương ứng, rồi Upload. Đóng Serial Monitor và Serial Plotter.</li>
 <li>Dùng Chrome hoặc Edge trên máy tính cắm cáp USB dữ liệu vào Mega. Bấm Kết nối USB, chọn cổng của board và đợi xác nhận 0 Hz. Mở cổng có thể reset Mega.</li>
+<li>Hai nút nhấn thường hở dùng chung GND của Mega. Nối D2 với GND qua nút Tăng và D3 với GND qua nút Giảm. Mỗi lần nhấn thay đổi 5 Hz, kể cả khi không nối web. Nhấn cả hai để dừng, nhả cả hai trước lần bấm tiếp theo.</li>
 <li>Chọn tần số rồi bấm Gửi lệnh. Để đảo chiều, bấm Dừng, chờ rotor đứng yên, chọn dấu ngược và gửi lại. Số hiển thị là tần số điện do firmware báo.</li>
 <li>Giữ tab ở phía trước. Khi ẩn trang, web yêu cầu dừng và ngắt kết nối. Sau 750 ms không có heartbeat, sketch tắt 6 ngõ ra. Kết nối lại luôn bắt đầu từ 0 Hz.</li>
 </ol>
 </details>
 </main>
-<script type="module" src="mega.js"></script>
+<script type="module" src="mega.js?v=2"></script>
 </body>
 </html>

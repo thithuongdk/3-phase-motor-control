@@ -7,6 +7,10 @@ constexpr uint32_t TIMEOUT_MS = 750;
 constexpr uint32_t COAST_MS = 1000;
 constexpr uint8_t DEAD_TIME_US = 5;
 
+constexpr uint8_t UP_PIN = 2;
+constexpr uint8_t DOWN_PIN = 3;
+constexpr int BUTTON_STEP_HZ = 5;
+bool buttonsReleased = false;
 bool connected = false;
 bool energized = false;
 bool coasting = false;
@@ -39,6 +43,7 @@ void stopMotor() {
     stopMs = millis();
   }
   targetHz = appliedHz = 0;
+  buttonsReleased = false;
 }
 
 void disconnectWeb() {
@@ -51,7 +56,7 @@ void setFrequency(int hz) {
     stopMotor();
     return;
   }
-  if (!connected || coasting) return;
+  if (coasting || (digitalRead(UP_PIN) == LOW && digitalRead(DOWN_PIN) == LOW)) return;
   targetHz = hz;
   if (appliedHz != 0) return;
 
@@ -62,6 +67,34 @@ void setFrequency(int hz) {
   stepIndex = 0;
   lastUs = micros();
   applyStep();
+}
+
+void adjustFrequency(int delta) {
+  if (coasting) return;
+  const int next = constrain(targetHz + delta, -50, 50);
+  // Mức lẻ từ web cũng phải qua 0 trước khi đổi chiều.
+  setFrequency(next * targetHz < 0 ? 0 : next);
+}
+
+void pollButtons() {
+  static uint8_t raw = 0;
+  static uint32_t changedMs;
+  const uint8_t pressed = (digitalRead(UP_PIN) == LOW ? 1 : 0)
+                        | (digitalRead(DOWN_PIN) == LOW ? 2 : 0);
+  const uint32_t now = millis();
+  if (pressed != raw) {
+    raw = pressed;
+    changedMs = now;
+    if (raw == 3) stopMotor();
+    return;
+  }
+  if (now - changedMs < 30) return;
+  if (!raw) {
+    buttonsReleased = true;
+  } else if (buttonsReleased) {
+    buttonsReleased = false;
+    if (raw != 3) adjustFrequency(raw == 1 ? BUTTON_STEP_HZ : -BUTTON_STEP_HZ);
+  }
 }
 
 void updateMotor() {
@@ -101,6 +134,8 @@ void command(const char *line) {
     lastPingMs = millis();
   } else if (!strcmp(line, "M6,PING")) {
     if (connected) lastPingMs = millis();
+  } else if (!strcmp(line, "M6,UP") || !strcmp(line, "M6,DOWN")) {
+    if (connected) adjustFrequency(line[3] == 'U' ? BUTTON_STEP_HZ : -BUTTON_STEP_HZ);
   } else if (!strcmp(line, "M6,STOP")) {
     stopMotor();
   } else if (!strncmp(line, "M6,SET,", 7)) {
@@ -114,7 +149,7 @@ void command(const char *line) {
     }
     const int hz = atoi(digits);
     if (hz > 50) disconnectWeb();
-    else setFrequency(reverse ? -hz : hz);
+    else if (connected) setFrequency(reverse ? -hz : hz);
   } else {
     disconnectWeb();
   }
@@ -147,16 +182,19 @@ void setup() {
     digitalWrite(pin, LOW);
     pinMode(pin, OUTPUT);
   }
+  pinMode(UP_PIN, INPUT_PULLUP);
+  pinMode(DOWN_PIN, INPUT_PULLUP);
   Serial.begin(115200);
 }
 
 void loop() {
   updateMotor();
+  pollButtons();
   if (Serial.available()) receiveByte(Serial.read());
   const uint32_t now = millis();
   if (now - reportMs >= 100 && Serial.availableForWrite() >= 32) {
     reportMs = now;
-    Serial.print("MEGA6,1,");
+    Serial.print("MEGA6,2,");
     Serial.print(connected ? 1 : 0);
     Serial.print(',');
     Serial.print(targetHz);
