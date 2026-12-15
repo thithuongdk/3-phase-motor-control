@@ -183,7 +183,7 @@ function refreshReadouts() {
   byId('sync-rpm').textContent=synchronousRpm(output);
 
   const active=pins.filter((_,i)=>lastMask>0&&(lastMask&(32>>i))).map(pin=>pin.split('_')[0]);
-  byId('state').textContent=controller.running?'Bước '+(controller.step+1)+'/6 · '+(active.join(' + ')||'Tạm tắt'):'Mức 0 · Tắt ngõ ra';
+  byId('state').textContent=controller.running?'Bước '+controller.step+' · '+(active.join(' + ')||'Tạm tắt'):'Mức 0 · Tắt ngõ ra';
   const time=sim.getTime();
   byId('simtime').textContent=(time*1000).toFixed(1)+' ms';
   const rotor=motor?.getRotorState();
@@ -310,7 +310,7 @@ function loadCircuit(api) {
       const now=sim.getTime();
       if(now<lastTime) resetTime();
       lastTime=now;
-      scopes.sample(now);
+      scopes.sample(now,controller,lastMask);
       drive(controller.advance(Math.round(now*1e6)));
       if(motor) transformView.sampleVoltage(now,motor,controller);
       if(now>=nextTelemetryTime) {
@@ -347,7 +347,7 @@ canvas.addEventListener('load',()=>{
 });
 
 async function start() {
-  const response=await fetch('mega-inverter.circuitjs?v=5');
+  const response=await fetch('mega-inverter.circuitjs?v=6');
   if(!response.ok) throw new Error('Không đọc được mạch Mega.');
   circuit=scopes.circuit(await response.text());
   const mobile=window.matchMedia('(max-width:720px)').matches;

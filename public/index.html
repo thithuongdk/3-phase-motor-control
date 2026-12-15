@@ -227,13 +227,14 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </section>
 <section class="waveforms" aria-label="Hiện sóng CircuitJS">
 <div class="wave-tools"><strong>Hiện sóng</strong>
-<label>Khoảng thời gian <select id="wave-span">
-<option value="0.1">100 µs</option><option value="1">1 ms</option><option value="10">10 ms</option><option value="25">25 ms</option><option value="50" selected>50 ms</option><option value="100">100 ms</option><option value="250">250 ms</option>
+<label>Trục ngang <select id="wave-span">
+<option value="angle" selected>Góc điện 0°–360°</option>
+<option value="0.1">100 µs</option><option value="1">1 ms</option><option value="10">10 ms</option><option value="25">25 ms</option><option value="50">50 ms</option><option value="100">100 ms</option><option value="250">250 ms</option>
 </select></label>
 <button id="wave-zoom" type="button" aria-pressed="false">Phóng to biểu đồ</button>
 <output id="wave-time" aria-live="off"></output></div>
 <div class="wave-grid">
-<figure><figcaption>6 đầu ra Mega <small>0 – 5 V</small></figcaption><canvas aria-label="Tín hiệu Mega D8, D11, D9, D12, D10, D13"></canvas></figure>
+<figure><figcaption>6 đầu ra Mega <small>0 – 5 V</small></figcaption><canvas aria-label="Tín hiệu Mega D8 UH, D9 VH, D10 WH, D11 UL, D12 VL, D13 WL"></canvas></figure>
 <figure><figcaption>6 đầu vào GH / GL <small>V<sub>GE</sub> · V</small></figcaption><canvas aria-label="Điện áp gate so với emitter của 6 IGBT"></canvas></figure>
 <figure><figcaption>Điện áp dây <small>V</small></figcaption><canvas aria-label="Điện áp UV, VW, WU"></canvas></figure>
 <figure><figcaption>Dòng cuộn dây <small>A</small></figcaption><canvas aria-label="Dòng nhánh U sang V, V sang W, W sang U"></canvas></figure>
@@ -262,13 +263,13 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <details class="scope-guide" id="scope-guide">
 <summary>Cách đọc hiện sóng</summary>
 <dl class="scope-grid">
-<div><dt>6 đầu ra Mega</dt><dd>D8/D11 là UH/UL, D9/D12 là VH/VL, D10/D13 là WH/WL theo sơ đồ mô phỏng. Mỗi hàng là một ngõ logic 0–5 V.</dd></div>
+<div><dt>6 đầu ra Mega</dt><dd>D8, D9, D10 là UH, VH, WH. D11, D12, D13 là UL, VL, WL theo sơ đồ mô phỏng. Mỗi hàng là một ngõ logic 0–5 V.</dd></div>
 <div><dt>6 đầu vào GH / GL</dt><dd>V<sub>GE</sub> của từng IGBT đo từ gate đến emitter riêng. GH dùng mốc pha tương ứng, GL dùng DC−. Các hàng thẳng với tín hiệu Mega cùng nhánh.</dd></div>
 <div><dt>Điện áp dây</dt><dd>UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
 <div><dt>Dòng cuộn dây</dt><dd>Ba ampe kế mắc nối tiếp với ba cuộn tam giác. Dấu dương theo chiều U→V, V→W và W→U. Dòng dây U bằng I<sub>UV</sub> − I<sub>WU</sub>.</dd></div>
 </dl>
-<p class="scope-units">Bốn biểu đồ dùng chung đồng hồ CircuitJS. Di chuột hoặc chạm vào đường sóng để so sánh giá trị cùng thời điểm. Mốc 0 ở mép phải là mẫu mới nhất. Chọn 100 µs để xem chuyển mạch, 50–250 ms để so sánh các pha. Phóng to biểu đồ để xem chi tiết. Các giá trị do bộ giải tính, kể cả khi kết nối USB.</p>
-<p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Lệnh âm đi ngược bảng từ cùng bước đầu. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
+<p class="scope-units">Bốn biểu đồ dùng chung đồng hồ CircuitJS. Di chuột hoặc chạm vào đường sóng để so sánh giá trị cùng thời điểm. Ở chế độ góc điện, 0° là đầu bước 0. Mỗi cột rộng 60°. Đồ thị cập nhật sau mỗi chu kỳ hoàn chỉnh. Ở chế độ thời gian, mốc 0 ở mép phải là mẫu mới nhất. Chọn 100 µs để xem chuyển mạch, 50–250 ms để so sánh các pha. Phóng to biểu đồ để xem chi tiết. Các giá trị do bộ giải tính, kể cả khi kết nối USB.</p>
+<p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Chiều thuận đi theo 0 → 1 → 2 → 3 → 4 → 5, chiều nghịch theo 0 → 5 → 4 → 3 → 2 → 1. Mỗi lần chuyển bước có khoảng tắt 5 µs trong mô phỏng. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
 <p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
 <details class="level-guide help" id="speed-levels"><summary>21 mức bằng nút bấm · 101 giá trị đặt qua web</summary><p>Từ 0, mỗi lần nhấn thay đổi 5 Hz đến giới hạn ±50 Hz. Ô nhập và thanh trượt cho phép đặt từng Hz. Để đổi chiều, về 0 và chờ rotor dừng hẳn trước khi chọn chiều mới.</p>
@@ -412,4 +413,4 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </details>
 </section>
 </div>
-</main><script type="module" src="mega.js?v=5"></script></body></html>
+</main><script type="module" src="mega.js?v=6"></script></body></html>

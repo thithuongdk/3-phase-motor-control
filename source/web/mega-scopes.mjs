@@ -1,11 +1,11 @@
 const colors = ['#62def8', '#ffcb64', '#c6a3ff'];
 const channels = [
-  ['D8', 'D11', 'D9', 'D12', 'D10', 'D13'],
-  ['U GH', 'U GL', 'V GH', 'V GL', 'W GH', 'W GL'],
+  ['D8 UH', 'D9 VH', 'D10 WH', 'D11 UL', 'D12 VL', 'D13 WL'],
+  ['U GH', 'V GH', 'W GH', 'U GL', 'V GL', 'W GL'],
   ['UV', 'VW', 'WU'],
   ['U→V', 'V→W', 'W→U']
 ];
-const left = 40, right = 36;
+const left = 56, right = 36;
 const offsets = [0, 6, 12, 15];
 const capacity = 65536;
 const wrap = n => n & (capacity - 1);
@@ -14,6 +14,7 @@ export class ScopeBuffer {
   time = new Float64Array(capacity);
   traces = Array.from({length: 18}, () => new Float32Array(capacity));
   count = 0;
+  hz = 0;
 
   sample(time, probes) {
     const index = wrap(this.count++);
@@ -30,6 +31,42 @@ export class ScopeBuffer {
       else hi = mid - 1;
     }
     return lo;
+  }
+}
+
+export class CycleCapture {
+  current = new ScopeBuffer();
+  complete = new ScopeBuffer();
+  direction = 0;
+  mask = -1;
+
+  reset() {
+    this.current.count = this.complete.count = this.direction = 0;
+    this.mask = -1;
+  }
+
+  record(buffer, controller, mask) {
+    const direction = Math.sign(controller.actual);
+    if (direction !== this.direction) this.reset();
+    if (!direction) return;
+    this.direction = direction;
+    const sector = (direction * controller.step + 6) % 6;
+    const angle = 60 * (sector + controller.phase / 1000000);
+    const previous = this.current.count ? this.current.time[this.current.count - 1] : -1;
+    if (angle < previous) {
+      [this.complete, this.current] = [this.current, this.complete];
+      this.current.count = 0;
+    } else if (angle - previous < .01 && this.mask === mask) {
+      // Giới hạn số mẫu ở 1–5 Hz nhưng giữ mọi cạnh chuyển mạch, kể cả khoảng tắt 5 µs.
+      return;
+    }
+    this.mask = mask;
+    if (!this.current.count) this.current.hz = controller.actual;
+    else if (this.current.hz !== controller.actual) this.current.hz = 0;
+    const index = this.current.count++;
+    this.current.time[index] = angle;
+    const latest = wrap(buffer.count - 1);
+    for (let i = 0; i < buffer.traces.length; i++) this.current.traces[i][index] = buffer.traces[i][latest];
   }
 }
 
@@ -63,22 +100,32 @@ function format(value) {
   return value.toFixed(Math.abs(value) < 1 ? 2 : Math.abs(value) < 100 ? 1 : 0);
 }
 
-function draw(canvas, group, buffer, span, cursor) {
+function draw(canvas, group, buffer, span, cursor, direction) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   const ctx = prepare(canvas);
   if (!buffer.count) return;
-  const end = buffer.time[wrap(buffer.count - 1)], start = end - span;
-  const first = buffer.find(start), selected = wrap(buffer.find(start + cursor * span));
+  const end = buffer.time[wrap(buffer.count - 1)], start = direction ? 0 : end - span;
+  const position = cursor === 1 ? end : start + cursor * span;
+  const first = buffer.find(start), selected = wrap(buffer.find(position));
   const width = w - left - right;
-  const top = group < 2 ? 3 : 23, bottom = h - 17;
+  const top = group < 2 ? 3 : 23, bottom = h - (direction && group < 2 ? 30 : 17);
   const x = time => left + (time - start) * width / span;
-  const inRange = start + cursor * span >= buffer.time[wrap(first)] - 1e-9;
+  const inRange = position >= buffer.time[wrap(first)] - 1e-9 && position <= end;
   ctx.fillStyle = '#a6b9d3';
   ctx.textAlign = 'center';
-  for (let i = 0; i <= 4; i++) {
-    const px = left + i * width / 4;
+  const divisions = direction ? 6 : 4;
+  for (let i = 0; i <= divisions; i++) {
+    const px = left + i * width / divisions;
     line(ctx, px, top, px, bottom, '#2c3b52');
+    if (direction) {
+      ctx.fillText(i * 60 + '°', px, bottom + 10);
+      if (group < 2 && i < 6) {
+        if (!i) ctx.fillText('Bước', left / 2, h - 6);
+        ctx.fillText((direction * i + 6) % 6, px + width / 12, h - 6);
+      }
+      continue;
+    }
     const label = (i / 4 - 1) * span * (span < .001 ? 1e6 : 1000);
     if (i % 2 === 0) ctx.fillText(Number(label.toFixed(2)) + (i === 4 ? (span < .001 ? ' µs' : ' ms') : ''), px, h - 6);
   }
@@ -101,7 +148,7 @@ function draw(canvas, group, buffer, span, cursor) {
   }
 
   for (const [i, name] of names.entries()) {
-    const trace = signals[i], color = colors[stacked ? i >> 1 : i];
+    const trace = signals[i], color = colors[i % 3];
     const center = top + row * ((stacked ? i : 0) + .5);
     const zero = center + (stacked ? row * .32 : 0);
     const gain = (stacked ? .64 : .5) * row / range;
@@ -149,6 +196,12 @@ function draw(canvas, group, buffer, span, cursor) {
       ctx.lineTo(col,max);
     }
     ctx.stroke();
+    if (stacked) {
+      ctx.lineTo(col,zero);
+      ctx.lineTo(Math.max(left,x(buffer.time[wrap(first)])),zero);
+      ctx.fillStyle = color + '44';
+      ctx.fill();
+    }
   }
   if (cursor !== 1) line(ctx,left + cursor * width,top,left + cursor * width,bottom,'#fff');
 }
@@ -160,6 +213,7 @@ export function createScopes() {
   const zoom = document.getElementById('wave-zoom');
   const time = document.getElementById('wave-time');
   const buffer = new ScopeBuffer();
+  const cycle = new CycleCapture();
   let cursor = 1, indices = [], probes = [];
 
   function circuit(text) {
@@ -177,15 +231,26 @@ export function createScopes() {
     if (!probes.every((p,i) => p?.getType() === (i < 15 ? 'ProbeElm' : 'AmmeterElm'))) {
       probes = [];
       buffer.count = 0;
+      cycle.reset();
     }
   }
 
   function refresh() {
     if (panel.hidden) return;
-    const span = Number(scale.value) / 1000;
-    canvases.forEach((canvas, i) => draw(canvas,i,buffer,span,cursor));
-    time.textContent = !buffer.count ? 'Chưa có dữ liệu' :
-      cursor === 1 ? 'Mẫu mới nhất' : 'Δt = ' + ((cursor - 1) * span * 1000).toFixed(3) + ' ms';
+    const angle = scale.value === 'angle';
+    const direction = angle ? cycle.direction : 0;
+    const span = direction ? 360 : angle ? .05 : Number(scale.value) / 1000;
+    const data = direction ? (cycle.complete.count ? cycle.complete : cycle.current) : buffer;
+    canvases.forEach((canvas, i) => draw(canvas,i,data,span,cursor,direction));
+    if (!data.count) time.textContent = 'Chưa có dữ liệu';
+    else if (direction) {
+      const reading = cursor !== 1 ? (cursor * 360).toFixed(1) + '°' :
+        cycle.complete.count ? 'Cuối bước ' + (direction > 0 ? 5 : 1) : 'Đang đo chu kỳ đầu';
+      const frequency = data.hz ? data.hz + ' Hz' : 'Đang đổi tần số';
+      const limit = data.hz && Math.abs(data.hz) < 17 ? ' · Giới hạn 10 ms/bước' : '';
+      time.textContent = reading + ' · ' + frequency + limit;
+    } else time.textContent = cursor !== 1 ? 'Δt = ' + ((cursor - 1) * span * 1000).toFixed(3) + ' ms' :
+      angle ? '0 Hz · 50 ms' : 'Mẫu mới nhất';
   }
 
   for (const canvas of canvases) {
@@ -201,7 +266,11 @@ export function createScopes() {
     refresh();
   };
   return {circuit,attach,refresh,
-    reset() { buffer.count = 0; cursor = 1; },
-    sample(t) { if (probes.length) buffer.sample(t,probes); }
+    reset() { buffer.count = 0; cycle.reset(); cursor = 1; },
+    sample(t,controller,mask) {
+      if (!probes.length) return;
+      buffer.sample(t,probes);
+      cycle.record(buffer,controller,mask);
+    }
   };
 }
