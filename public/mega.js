@@ -1,4 +1,4 @@
-import {setCircuitFrequency, resetCircuit} from './mega-circuit.js?v=4';
+import {setCircuitFrequency, resetCircuit} from './mega-circuit.js?v=5';
 
 const byId = id => document.getElementById(id);
 const connect = byId('connect');

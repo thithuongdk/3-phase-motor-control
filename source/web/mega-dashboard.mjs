@@ -1,9 +1,11 @@
+import {createScopes} from './mega-scopes.mjs';
 import {MegaModel, pins} from '../../public/mega-model.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 
 const byId=id=>document.getElementById(id);
 const controller=new MegaModel();
+const scopes=createScopes();
 let requested=0;
 const commandHz=()=>requested;
 const emittedHz=()=>controller.actual;
@@ -220,6 +222,7 @@ function render(now) {
   renderRotor(now);
   if(now-lastDisplayFrame>=100) {
     refreshReadouts();
+    scopes.refresh();
     if(!transformPanel.hidden) transformView.draw();
     lastDisplayFrame=now;
   }
@@ -235,6 +238,7 @@ async function closeSchematic() {
 
 expandButton.addEventListener('click',async()=>{
   selectTab(schematicTab);
+  if(byId("circuit-panel").classList.contains("zoom-plots")) byId("wave-zoom").click();
   try {
     await schematic.requestFullscreen();
   } catch {
@@ -270,6 +274,7 @@ function resetTime() {
   lastMask=-1;
   clearFrequencyTrace();
   transformView.reset();
+  scopes.reset();
   rotorDisplayAngle=paceSample=startup=undefined;
   byId('frequency-delay').textContent=byId('rotor-delay').textContent='Chưa đo';
   drive(0);
@@ -285,7 +290,9 @@ function loadCircuit(api) {
     api.importCircuit(circuit,false);
     sim=api;
     function analyze() {
-      const found=api.getElements().find(el=>el.getType()==='ThreePhaseMotorElm');
+      const elements=api.getElements();
+      scopes.attach(elements);
+      const found=elements.find(el=>el.getType()==='ThreePhaseMotorElm');
       if(motor!==found) {
         motor=found;
         motor?.setPolePairs(motorPoles()/2);
@@ -303,6 +310,7 @@ function loadCircuit(api) {
       const now=sim.getTime();
       if(now<lastTime) resetTime();
       lastTime=now;
+      scopes.sample(now);
       drive(controller.advance(Math.round(now*1e6)));
       if(motor) transformView.sampleVoltage(now,motor,controller);
       if(now>=nextTelemetryTime) {
@@ -339,9 +347,9 @@ canvas.addEventListener('load',()=>{
 });
 
 async function start() {
-  const response=await fetch('mega-inverter.circuitjs');
+  const response=await fetch('mega-inverter.circuitjs?v=5');
   if(!response.ok) throw new Error('Không đọc được mạch Mega.');
-  circuit=await response.text();
+  circuit=scopes.circuit(await response.text());
   const mobile=window.matchMedia('(max-width:720px)').matches;
   canvas.src='falstad/circuitjs.html?running=false&hideSidebar='+mobile+'&cct='+encodeURIComponent('$ 1 5e-6 140 40 20 50 5e-10\n');
 }

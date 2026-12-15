@@ -75,7 +75,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 .circuit-status{position:absolute;bottom:8px;left:8px;max-width:calc(100% - 16px);pointer-events:none}
 .scope-guide,.speed-guide,.component-guide,.frequency-panel{border:1px solid #38505a;border-radius:8px;background:#111b29;color:#d2def2;padding:12px;font-size:14px}
 .scope-guide summary,.speed-guide summary,.component-guide summary{cursor:pointer;color:#f0f4fe;font-weight:650}
-.scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.scope-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 8px}
 .scope-grid>div{padding:6px 8px;border-left:2px solid #7dd3fc;background:#162436}
 .scope-grid dt{font-weight:650;color:#f0f4fe;margin-bottom:4px;overflow-wrap:anywhere}
 .scope-grid dd{margin:0;line-height:1.35}
@@ -144,6 +144,40 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
   .schematic:not(.expanded):not(:fullscreen){overflow-x:auto}
   .schematic:not(.expanded):not(:fullscreen) #circuit{min-width:720px}
 }
+#circuit-panel{grid-template-rows:minmax(0,1fr) clamp(186px,26vh,286px)}
+#circuit-panel .motor-card{height:100%;align-content:space-evenly;padding:6px;gap:3px}
+#circuit-panel .rotor-housing{width:clamp(68px,calc(45vh - 225px),150px)}
+#circuit-panel .stator span{padding:1px}
+#circuit-panel .rpm{font-size:23px}
+.waveforms{grid-column:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr);gap:5px;height:100%;min-width:0}
+.wave-tools,.wave-tools label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#c1d2e3}
+.wave-tools strong{color:#eef5ff;font-size:14px}
+.wave-tools button,.wave-tools select{font:inherit;color:#e0eaf9;background:#1a2a41;border:1px solid #52657e;border-radius:5px;padding:3px 8px}
+.wave-tools output{font-variant-numeric:tabular-nums;margin-left:auto}
+.wave-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wave-grid figure{margin:0;display:flex;flex-direction:column;min-height:0;background:#0e1724;border:1px solid #34475d;border-radius:7px;padding:5px 6px}
+.wave-grid figcaption{display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:600;font-size:13px;color:#e6effd}
+.wave-grid small{color:#9db1cb;font-weight:400;font-size:11px}
+.wave-grid canvas{display:block;width:100%;height:0;flex:1;min-height:0;cursor:crosshair}
+#circuit-panel.zoom-plots{grid-template-rows:minmax(0,1fr)}
+#circuit-panel.zoom-plots>.motor-card,#circuit-panel.zoom-plots>.schematic{display:none}
+.zoom-plots .wave-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+@media(max-width:1100px),(max-height:690px){
+  main[data-view="circuit-panel"]{height:auto;overflow:visible}
+  #circuit-panel{grid-template-rows:390px auto}
+  #circuit-panel .wave-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:195px}
+  #circuit-panel.zoom-plots{grid-template-rows:auto}
+  #circuit-panel.zoom-plots .wave-grid{grid-template-rows:repeat(2,270px)}
+}
+@media(max-width:700px),(max-height:550px){
+  #circuit-panel{grid-template-rows:400px auto auto}
+  #circuit-panel.zoom-plots{grid-template-rows:auto}
+  .wave-tools output{margin-left:0}
+}
+@media(max-width:620px){
+  #circuit-panel .wave-grid{grid-template-columns:1fr}
+  #circuit-panel.zoom-plots .wave-grid{grid-template-rows:repeat(4,275px)}
+}
 </style>
 </head>
 <body><main id="dashboard" data-view="circuit-panel">
@@ -191,6 +225,20 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
 <div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
 </section>
+<section class="waveforms" aria-label="Hiện sóng CircuitJS">
+<div class="wave-tools"><strong>Hiện sóng</strong>
+<label>Khoảng thời gian <select id="wave-span">
+<option value="0.1">100 µs</option><option value="1">1 ms</option><option value="10">10 ms</option><option value="25">25 ms</option><option value="50" selected>50 ms</option><option value="100">100 ms</option><option value="250">250 ms</option>
+</select></label>
+<button id="wave-zoom" type="button" aria-pressed="false">Phóng to biểu đồ</button>
+<output id="wave-time" aria-live="off"></output></div>
+<div class="wave-grid">
+<figure><figcaption>6 đầu ra Mega <small>0 – 5 V</small></figcaption><canvas aria-label="Tín hiệu Mega D8, D11, D9, D12, D10, D13"></canvas></figure>
+<figure><figcaption>6 đầu vào GH / GL <small>V<sub>GE</sub> · V</small></figcaption><canvas aria-label="Điện áp gate so với emitter của 6 IGBT"></canvas></figure>
+<figure><figcaption>Điện áp dây <small>V</small></figcaption><canvas aria-label="Điện áp UV, VW, WU"></canvas></figure>
+<figure><figcaption>Dòng cuộn dây <small>A</small></figcaption><canvas aria-label="Dòng nhánh U sang V, V sang W, W sang U"></canvas></figure>
+</div>
+</section>
 </section>
 <section class="measurements" id="measurements" role="tabpanel" aria-labelledby="metrics-tab" tabindex="0" hidden>
 <div class="measurement-stack">
@@ -214,13 +262,12 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <details class="scope-guide" id="scope-guide">
 <summary>Cách đọc hiện sóng</summary>
 <dl class="scope-grid">
-<div><dt>I<sub>U</sub>, I<sub>V</sub>, I<sub>W</sub></dt><dd>Dòng ba dây vào động cơ. Dùng để so sánh thứ tự và biên độ các pha.</dd></div>
-<div><dt>V<sub>UV</sub> và V<sub>CE,UL</sub></dt><dd>Điện áp giữa hai pha U–V và điện áp C–E của IGBT dưới pha U.</dd></div>
-<div><dt>D8 · UH và D11 · UL</dt><dd>Xung logic 0–5 V cho nhánh trên và dưới pha U trong mô hình. Khi chuyển bước, cả sáu ngõ ra tắt ít nhất 5 µs theo lệnh của sketch.</dd></div>
-<div><dt>V<sub>GE,UH</sub> và V<sub>GE,UL</sub></dt><dd>Điện áp gate so với emitter riêng của từng IGBT. Khi tín hiệu ổn định, mức mở gần +15 V và mức tắt gần 0 V.</dd></div>
-<div><dt>I<sub>DC−,UL</sub></dt><dd>Dòng từ module pha U về bus DC−. Phép đo gồm cả dòng qua diode hồi tiếp và dòng điện dung khi chuyển mạch.</dd></div>
+<div><dt>6 đầu ra Mega</dt><dd>D8/D11 là UH/UL, D9/D12 là VH/VL, D10/D13 là WH/WL theo sơ đồ mô phỏng. Mỗi hàng là một ngõ logic 0–5 V.</dd></div>
+<div><dt>6 đầu vào GH / GL</dt><dd>V<sub>GE</sub> của từng IGBT đo từ gate đến emitter riêng. GH dùng mốc pha tương ứng, GL dùng DC−. Các hàng thẳng với tín hiệu Mega cùng nhánh.</dd></div>
+<div><dt>Điện áp dây</dt><dd>UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
+<div><dt>Dòng cuộn dây</dt><dd>Ba ampe kế mắc nối tiếp với ba cuộn tam giác. Dấu dương theo chiều U→V, V→W và W→U. Dòng dây U bằng I<sub>UV</sub> − I<sub>WU</sub>.</dd></div>
 </dl>
-<p class="scope-units">Các ô theo thứ tự từ trái sang phải. <strong>H</strong> là thời gian mỗi ô ngang. <strong>V/div</strong> và <strong>A/div</strong> là điện áp và dòng mỗi ô dọc.</p>
+<p class="scope-units">Bốn biểu đồ dùng chung đồng hồ CircuitJS. Di chuột hoặc chạm vào đường sóng để so sánh giá trị cùng thời điểm. Mốc 0 ở mép phải là mẫu mới nhất. Chọn 100 µs để xem chuyển mạch, 50–250 ms để so sánh các pha. Phóng to biểu đồ để xem chi tiết. Các giá trị do bộ giải tính, kể cả khi kết nối USB.</p>
 <p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Lệnh âm đi ngược bảng từ cùng bước đầu. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
 <p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
@@ -365,4 +412,4 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </details>
 </section>
 </div>
-</main><script type="module" src="mega.js?v=4"></script></body></html>
+</main><script type="module" src="mega.js?v=5"></script></body></html>
