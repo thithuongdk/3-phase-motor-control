@@ -12,12 +12,12 @@ export class MegaModel {
 
   get hz() { return Math.abs(this.actual); }
   get running() { return this.actual !== 0; }
-  get angleIncreasing() { return this.actual < 0; }
+  get angleIncreasing() { return this.actual > 0; }
 
-  // Với UV, VW, WU, bước V+ W− nằm ở 120°. Thứ tự dương đi theo chiều giảm góc.
+  // Sau khi đổi V/W ở motor, bước 0 cấp W+ V−, vector điện áp dây ở −60°.
   get electricalAngle() {
     if (!this.running) return 0;
-    const sector = 2 - this.step - Math.sign(this.actual) * this.phase / 1000000;
+    const sector = this.step - 1 + Math.sign(this.actual) * this.phase / 1000000;
     return ((sector + 6) % 6) * Math.PI / 3;
   }
 

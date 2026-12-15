@@ -18,7 +18,7 @@ test('Four scopes reference Mega outputs, gate-emitter pairs, line voltages and 
   assert.deepEqual(groups, [
     ['UH/COM', 'VH/COM', 'WH/COM', 'UL/COM', 'VL/COM', 'WL/COM'],
     ['G_UH/U', 'G_VH/V', 'G_WH/W', 'G_UL/DCN', 'G_VL/DCN', 'G_WL/DCN'],
-    ['U/V', 'V/W', 'W/U'],
+    ['U_Δ/V_Δ', 'V_Δ/W_Δ', 'W_Δ/U_Δ'],
     ['1232 176 1254 188', '1408 272 1386 284', '1232 368 1232 344']
   ]);
   const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');

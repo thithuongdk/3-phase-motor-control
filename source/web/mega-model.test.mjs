@@ -90,10 +90,19 @@ test('UVW duty uses D8–D10 and accounts for gaps between commutations', () => 
   }
 });
 
-test('Clarke and Park use a 120 degree reference at the first Mega step', () => {
+test('Only V and W cross between the inverter and the delta motor terminals', () => {
+  const circuit = read('../../public/mega-inverter.circuitjs');
+  const links = Array.from(circuit.matchAll(/<w x="1040 (\d+) 1168 (\d+)"\/>/g), m => [m[1],m[2]]);
+  assert.deepEqual(links, [['240','240'], ['272','304'], ['304','272']]);
+  for (const [phase, xy] of [['U','1232 176'], ['V','1408 272'], ['W','1232 368']]) {
+    assert.match(circuit, new RegExp('<ln x="' + xy + ' [^"]+" te="' + phase + '_Δ"'));
+  }
+});
+
+test('Clarke and Park use a -60 degree motor reference after crossing V and W', () => {
   const model = new MegaModel();
   const measure = createVoltageMeasurement();
-  const motor = {getVoltage: pin => [-150, 0, 300, 0, -150, 0][pin]};
+  const motor = {getVoltage: pin => [150, 0, -300, 0, 150, 0][pin]};
   model.set(25);
   for (let us = 0; us <= 100; us += 5) measure.sample(us / 1e6, motor, model);
   const {raw} = measure.read();
@@ -103,6 +112,7 @@ test('Clarke and Park use a 120 degree reference at the first Mega step', () => 
     model.set(hz);
     const initial = model.electricalAngle;
     model.advance(model.time + 1000);
-    assert.equal(Math.sign(model.electricalAngle - initial), -Math.sign(hz));
+    assert.equal(Math.sign(model.electricalAngle - initial), Math.sign(hz));
+    assert.equal(model.angleIncreasing, hz > 0);
   }
 });

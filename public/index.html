@@ -221,7 +221,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </div>
 <section class="motor-card" aria-labelledby="motor-title">
 <h2 id="motor-title">Mô phỏng động cơ</h2>
-<div class="stator" aria-label="12 cuộn stator trong 4 nhóm ba pha"><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div>
+<div class="stator" aria-label="Minh họa 4 nhóm ba pha" title="Minh họa 4 nhóm. Mạch tính 3 nhánh tương đương đấu tam giác."><span class="u">U1</span><span class="v">V1</span><span class="w">W1</span><span class="u">U2</span><span class="v">V2</span><span class="w">W2</span><span class="u">U3</span><span class="v">V3</span><span class="w">W3</span><span class="u">U4</span><span class="v">V4</span><span class="w">W4</span></div>
 <div class="rotor-housing" aria-hidden="true"><div class="rotor-face" id="rotor"></div></div>
 <div><strong class="rpm" id="rpm">0 RPM</strong><span class="rotor-status" id="rotor-status">Đứng yên</span></div>
 </section>
@@ -265,7 +265,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <dl class="scope-grid">
 <div><dt>6 đầu ra Mega</dt><dd>D8, D9, D10 là UH, VH, WH. D11, D12, D13 là UL, VL, WL theo sơ đồ mô phỏng. Mỗi hàng là một ngõ logic 0–5 V.</dd></div>
 <div><dt>6 đầu vào GH / GL</dt><dd>V<sub>GE</sub> của từng IGBT đo từ gate đến emitter riêng. GH dùng mốc pha tương ứng, GL dùng DC−. Các hàng thẳng với tín hiệu Mega cùng nhánh.</dd></div>
-<div><dt>Điện áp dây</dt><dd>UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
+<div><dt>Điện áp dây</dt><dd>Đo tại motor sau khi đổi chéo V/W. UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
 <div><dt>Dòng cuộn dây</dt><dd>Ba ampe kế mắc nối tiếp với ba cuộn tam giác. Dấu dương theo chiều U→V, V→W và W→U. Dòng dây U bằng I<sub>UV</sub> − I<sub>WU</sub>.</dd></div>
 </dl>
 <p class="scope-units">Bốn biểu đồ dùng chung đồng hồ CircuitJS. Di chuột hoặc chạm vào đường sóng để so sánh giá trị cùng thời điểm. Ở chế độ góc điện, 0° là đầu bước 0. Mỗi cột rộng 60°. Đồ thị cập nhật sau mỗi chu kỳ hoàn chỉnh. Ở chế độ thời gian, mốc 0 ở mép phải là mẫu mới nhất. Chọn 100 µs để xem chuyển mạch, 50–250 ms để so sánh các pha. Phóng to biểu đồ để xem chi tiết. Các giá trị do bộ giải tính, kể cả khi kết nối USB.</p>
@@ -285,10 +285,10 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </dl>
 <label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
 <label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
-<p>12 cuộn stator được chia thành 4 nhóm U/V/W. Số cực từ rotor cần lấy từ thông số motor. Giá trị ban đầu 4 cực kế thừa mô hình hiện tại. Đổi số cực sẽ đặt lại mô phỏng.</p>
-<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × |f| / số cực (RPM). Với 4 cực, 50 Hz tương ứng 1.500 RPM đồng bộ. Giá trị hiển thị là độ lớn. Chiều rotor lấy từ bộ giải.</p>
-<p>Mức 0 tắt cả sáu ngõ ra. Rotor giảm tốc theo quán tính. Mô hình động cơ cảm ứng đấu tam giác dùng ba nhánh điện tương đương cho 12 cuộn.</p>
-<p>Với cách gán pha giả định trong mạch, lệnh dương cho rotor quay ngược chiều kim đồng hồ khi ổn định. Đối chiếu với thứ tự dây thực tế trước khi xác định chiều motor.</p>
+<p>Bốn hàng U1–W4 chỉ minh họa cách nhóm cuộn stator. Bộ giải tính ba nhánh tương đương đấu tam giác. Số cực là thông số độc lập, mặc định 4 cực (2 đôi cực). Đổi số cực sẽ đặt lại mô phỏng.</p>
+<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × |f| / số cực (RPM). Với 4 cực, 50 Hz tương ứng 1.500 RPM đồng bộ. Hình rotor bám theo góc cơ của CircuitJS. RPM hiển thị là độ lớn tức thời, chiều quay lấy theo dấu RPM.</p>
+<p>Mức 0 tắt cả sáu ngõ ra. Rotor giảm tốc theo quán tính. Dưới 17 Hz, giới hạn bật 10 ms mỗi bước tạo khoảng tắt dài. RPM có thể dao động hoặc đổi dấu trong từng bước.</p>
+<p>Trong mô phỏng, V và W được đổi chéo ở đầu động cơ. Khi quay ổn định, chiều thuận (+) cùng chiều kim đồng hồ, chiều nghịch (−) ngược chiều kim đồng hồ. RPM do CircuitJS tính. Chiều quay thực tế phụ thuộc cách đấu dây và phía quan sát.</p>
 </details>
 </aside>
 </section>
@@ -325,7 +325,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </figure>
 </div>
 <p class="transform-explain">Ba dải UVW là xung 0–5 V của D8, D9, D10 trong mô phỏng. Đồ thị hiển thị tối đa một chu kỳ điện ở tần số hiện tại. Phần trăm là tỷ lệ thời gian bật trong khoảng hiển thị, kể cả lúc ngắt giữa các bước.</p>
-<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke dùng điện áp U–V, V–W và W–U trên ba cuộn tam giác trong CircuitJS. Mỗi mẫu lấy trung bình trong 100 µs. Bộ lọc làm mượt vector trong hệ dq rồi đổi ngược về αβ. Trục d theo góc điện suy ra từ thứ tự và tiến độ của 6 bước. Trục q đi trước d 90°. Đây là phép phân tích mô phỏng, Mega không điều khiển theo dq.</p>
+<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke dùng điện áp U–V, V–W và W–U ở đầu motor. Ba pha U, V, W của nghịch lưu đi tới U, W, V của motor. Mỗi mẫu lấy trung bình trong 100 µs. Bộ lọc làm mượt vector trong hệ dq rồi đổi ngược về αβ. Trục d theo góc điện suy ra từ thứ tự và tiến độ của 6 bước. Trục q đi trước d 90°. Đây là phép phân tích mô phỏng, Mega không điều khiển theo dq.</p>
 </section>
 <section class="hardware" id="hardware" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0" hidden>
 <p>Arduino Mega 2560 Rev3 · ATmega2560 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p>
@@ -413,4 +413,4 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </details>
 </section>
 </div>
-</main><script type="module" src="mega.js?v=6"></script></body></html>
+</main><script type="module" src="mega.js?v=7"></script></body></html>

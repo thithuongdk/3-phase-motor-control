@@ -24,7 +24,7 @@ const rotorTimingThreshold=.1;
 
 
 let lastMask=-1, lastTime=0, sim, motor;
-let rotorDisplayAngle, lastRotorFrame, lastDisplayFrame=0, paceSample;
+let lastDisplayFrame=0, paceSample;
 let frequencyHistory=[], nextTelemetryTime=0, startup;
 const motorPoles=()=>Number(poles.value);
 const rpmFormat=new Intl.NumberFormat('vi-VN');
@@ -201,25 +201,11 @@ function refreshReadouts() {
   drawFrequencyPlot(frequencyChart,frequencyHistory,time,50,true);
 }
 
-function renderRotor(now) {
-  const elapsed=lastRotorFrame===undefined?0:Math.min(now-lastRotorFrame,100);
-  lastRotorFrame=now;
-  if(!motor) return;
-  const {angle,rpm}=motor.getRotorState();
-  if(rotorDisplayAngle===undefined) {
-    rotorDisplayAngle=angle*180/Math.PI%360;
-  } else if(Math.abs(rpm)>=rotorStopRpm&&sim.isRunning()) {
-    // Goc CSS duong quay theo chieu kim dong ho. Dung dau RPM tu bo giai.
-    const displayRpm=Math.min(45,6+Math.abs(rpm)/40);
-    rotorDisplayAngle=(rotorDisplayAngle+Math.sign(rpm)*displayRpm*6*elapsed/1000)%360;
-  } else {
-    return;
-  }
-  rotorFace.style.transform='rotate('+rotorDisplayAngle.toFixed(3)+'deg)';
-}
-
 function render(now) {
-  renderRotor(now);
+  if(motor) {
+    const {angle}=motor.getRotorState();
+    rotorFace.style.transform='rotate('+angle+'rad)';
+  }
   if(now-lastDisplayFrame>=100) {
     refreshReadouts();
     scopes.refresh();
@@ -275,7 +261,7 @@ function resetTime() {
   clearFrequencyTrace();
   transformView.reset();
   scopes.reset();
-  rotorDisplayAngle=paceSample=startup=undefined;
+  paceSample=startup=undefined;
   byId('frequency-delay').textContent=byId('rotor-delay').textContent='Chưa đo';
   drive(0);
 }
@@ -347,7 +333,7 @@ canvas.addEventListener('load',()=>{
 });
 
 async function start() {
-  const response=await fetch('mega-inverter.circuitjs?v=6');
+  const response=await fetch('mega-inverter.circuitjs?v=7');
   if(!response.ok) throw new Error('Không đọc được mạch Mega.');
   circuit=scopes.circuit(await response.text());
   const mobile=window.matchMedia('(max-width:720px)').matches;
