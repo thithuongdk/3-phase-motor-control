@@ -1,4 +1,4 @@
-import {setCircuitFrequency, resetCircuit, levels, maxHz, nextFrequency} from './mega-circuit.js?v=8';
+import {setCircuitFrequency, resetCircuit, levels, maxHz, isSetpoint, nextFrequency} from './mega-circuit.js?v=9';
 
 const byId = id => document.getElementById(id);
 const connect = byId('connect');
@@ -9,7 +9,7 @@ const source = byId('mega-source');
 const status = byId('status');
 const encoder = new TextEncoder();
 const supported = Boolean(navigator.serial);
-const limitHz = () => session && session.version !== 3 ? 50 : maxHz;
+const limitHz = () => !session || session.version === 4 ? maxHz : session.version === 3 ? 4000 : 50;
 let session = null;
 let previewHz = 0;
 
@@ -24,12 +24,14 @@ function render() {
   const reverse = value * targetHz() < 0;
   const waiting = online && session.pending !== null;
   const blocked = online && session.coasting;
-  const valid = hz.validity.valid && Number.isInteger(value);
+  const valid = hz.validity.valid && isSetpoint(value);
 
   status.dataset.online = String(online);
   const target = targetHz();
   byId('level-frequency').textContent = target + ' Hz';
-  byId('setpoint').textContent = !target ? '0 · Dừng' : (target > 0 ? '+' : '') + target + ' Hz';
+  const index = levels.indexOf(Math.abs(target));
+  byId('setpoint').textContent = !target ? '0 · Dừng' : index < 0 ? 'Mức cũ' :
+    'Nấc ' + (target > 0 ? '+' : '−') + index;
   byId('board-hz').textContent = online ? session.actual + ' Hz' : '—';
   source.disabled = !online || waiting;
   stop.disabled = Boolean(session && !online);
@@ -45,10 +47,10 @@ function render() {
   else if (!enabled) note = 'Đang chuyển kết nối USB…';
   else if (waiting) note = 'Đang chờ board xác nhận…';
   else if (blocked) note = 'Đã tắt ngõ ra. Chờ rotor dừng hẳn trước khi chạy lại.';
-  else if (!valid) note = 'Nhập số nguyên từ −' + limitHz() + ' đến +' + limitHz() + ' Hz.';
+  else if (!valid) note = 'Chọn một nấc hợp lệ bằng thanh trượt hoặc nhập tần số trong bảng nấc.';
   else if (reverse) note = 'Bấm Dừng trước khi đổi chiều.';
   else if (value !== targetHz()) note = 'Chưa áp dụng mức mới.';
-  else if (online && session.version < 3) note = 'Sketch cũ giới hạn ±50 Hz. Nạp v3 để dùng toàn bộ dải.';
+  else if (online && session.version < 4) note = 'Web cho chọn đến ±' + limitHz() + ' Hz với sketch này. Nạp v4 để dùng đủ 21 nấc.';
   else if (value && Math.abs(value) < 17) note = 'Dưới 17 Hz, mỗi bước chỉ phát xung khoảng 10 ms.';
   byId('note').textContent = note;
 }
@@ -87,7 +89,7 @@ function step(direction) {
   const value = nextFrequency(targetHz(), direction);
   if (Math.abs(value) > limitHz()) return;
   select(value);
-  if (value && session?.version === 3) send(value, direction > 0 ? 'UP' : 'DOWN');
+  if (value && session?.version === 4) send(value, direction > 0 ? 'UP' : 'DOWN');
   else send(value);
 }
 
@@ -127,7 +129,7 @@ function write(s, command) {
 
 function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
   const s = session;
-  if (document.hidden || Math.abs(hertz) > limitHz()) return;
+  if (document.hidden || !isSetpoint(hertz) || Math.abs(hertz) > limitHz()) return;
   if (!s) {
     previewHz = hertz;
     setCircuitFrequency(hertz);
@@ -153,7 +155,7 @@ byId('poles').onchange = () => byId('reset').click();
 function commitFrequency() {
   const value = hz.valueAsNumber;
   if (session && (!session.ready || session.coasting || session.pending !== null)) return;
-  if (!hz.validity.valid || !Number.isInteger(value) || value * targetHz() < 0) return;
+  if (!hz.validity.valid || !isSetpoint(value) || value * targetHz() < 0) return;
   if (value !== targetHz()) send(value);
 }
 
@@ -164,10 +166,11 @@ hz.onkeydown = event => {
 };
 
 function receive(s, line) {
-  const frame = /^MEGA6,([123]),([01]),(-?\d{1,4}),(-?\d{1,4}),([01])\r?$/.exec(line);
+  const frame = /^MEGA6,([1234]),([01]),(-?\d{1,4}),(-?\d{1,4}),([01])\r?$/.exec(line);
   if (!frame || s.closing || s !== session) return;
   const [, version, active, target, actual, coast] = frame.map(Number);
-  const limit = version === 3 ? maxHz : 50;
+  const limit = version === 4 ? maxHz : version === 3 ? 7000 : 50;
+  if (version === 4 && !isSetpoint(target)) return;
   if (Math.abs(target) > limit || Math.abs(actual) > limit) return;
 
   if (!s.openSent) {

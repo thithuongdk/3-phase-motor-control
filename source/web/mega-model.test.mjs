@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {MegaModel, levels, maxHz, nextFrequency, pins, steps} from '../../public/mega-model.mjs';
+import {MegaModel, levels, maxHz, isSetpoint, nextFrequency, pins, steps} from '../../public/mega-model.mjs';
 
 import {createVoltageMeasurement} from './transform-signals.mjs';
 import {frameDuty} from './transform-view.mjs';
@@ -19,17 +19,22 @@ test('CircuitJS maps the six sketch outputs in D8 to D13 order', () => {
   assert.doesNotMatch(read('../../public/index.html'), /STM32|panel\.js|Gửi lệnh/i);
 });
 
-test('Web and Mega buttons follow all 51 levels and stop at zero from manual settings', () => {
+test('Web and Mega buttons follow all 21 levels and stop at zero', () => {
   const sketch = read('../mega/mega_web/mega_web.ino');
   const firmwareLevels = sketch.match(/levels\[\] = \{([^}]+)\}/)[1].split(',').map(Number);
-  assert.deepEqual(levels, [0, 2, 4, 6, 8, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500,
-    600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000]);
+  assert.deepEqual(levels, [0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000]);
   assert.deepEqual(firmwareLevels, levels);
+  assert.equal(isSetpoint(0), true);
+  for (const invalid of [1, 14, 16, 7000, 8001, NaN, Infinity]) {
+    assert.equal(isSetpoint(invalid), false);
+    assert.equal(isSetpoint(-invalid), false);
+  }
   for (const sign of [-1, 1]) {
     let hz = 0;
     for (const level of levels.slice(1)) {
       hz = nextFrequency(hz, sign);
       assert.equal(hz, level * sign);
+      assert.ok(isSetpoint(hz));
     }
     assert.equal(nextFrequency(hz, sign), maxHz * sign);
     for (const level of levels.slice(0, -1).reverse()) {
@@ -38,7 +43,7 @@ test('Web and Mega buttons follow all 51 levels and stop at zero from manual set
     }
     assert.equal(nextFrequency(sign, -sign), 0);
     assert.equal(nextFrequency(95 * sign, sign), 100 * sign);
-    assert.equal(nextFrequency(95 * sign, -sign), 90 * sign);
+    assert.equal(nextFrequency(95 * sign, -sign), 50 * sign);
   }
 });
 
@@ -59,7 +64,7 @@ test('High-frequency preview keeps all six sectors and a blank interval per step
       }
       previous = mask;
     }
-    assert.equal(count, 4200);
+    assert.equal(count, 4800);
     model.set(50 * sign);
     assert.equal(model.actual, 50 * sign);
     model.set(0);
@@ -105,7 +110,7 @@ test('Local ramp and USB feedback use distinct frequency sources', () => {
     assert.equal(model.actual, 21 * sign);
     model.set(0, true);
     assert.equal(model.advance(170005), 0);
-    assert.throws(() => model.set(7001 * sign));
+    assert.throws(() => model.set(8001 * sign));
   }
 });
 

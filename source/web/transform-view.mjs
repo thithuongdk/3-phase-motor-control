@@ -178,7 +178,7 @@ export function createTransformView(panel, sixStep = false) {
   const rawLabel = panel.querySelector('#vector-raw');
   const filteredLabel = panel.querySelector('#vector-filtered');
   const gates = [];
-  // Ở 7 kHz một bước chỉ dài 23,8 µs, ngắn hơn khung PWM 100 µs của STM32.
+  // Ở 8 kHz một bước chỉ dài 20,8 µs, ngắn hơn khung PWM 100 µs của STM32.
   const measurement = createVoltageMeasurement(sixStep ? .00001 : samplePeriod);
   let previousMask = -1;
 

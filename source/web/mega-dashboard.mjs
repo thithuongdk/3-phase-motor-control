@@ -1,6 +1,6 @@
 import {createScopes} from './mega-scopes.mjs';
-export {levels, maxHz, nextFrequency} from '../../public/mega-model.mjs';
-import {MegaModel, pins} from '../../public/mega-model.mjs';
+export {levels, maxHz, isSetpoint, nextFrequency} from '../../public/mega-model.mjs';
+import {MegaModel, maxHz, pins} from '../../public/mega-model.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
 
@@ -200,7 +200,7 @@ function refreshReadouts() {
   }
   updatePace(time);
   const peak=frequencyHistory.reduce((max,sample)=>Math.max(max,Math.abs(sample.output),Math.abs(sample.target)),0);
-  const range=peak<=50?50:peak<=100?100:peak<=1000?1000:7000;
+  const range=peak<=50?50:peak<=100?100:peak<=1000?1000:maxHz;
   drawFrequencyPlot(frequencyChart,frequencyHistory,time,range,true);
 }
 
@@ -336,7 +336,7 @@ canvas.addEventListener('load',()=>{
 });
 
 async function start() {
-  const response=await fetch('mega-inverter.circuitjs?v=8');
+  const response=await fetch('mega-inverter.circuitjs?v=9');
   if(!response.ok) throw new Error('Không đọc được mạch Mega.');
   circuit=scopes.circuit(await response.text());
   const mobile=window.matchMedia('(max-width:720px)').matches;

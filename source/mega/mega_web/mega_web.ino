@@ -9,11 +9,9 @@ constexpr uint8_t gatePins[] = {8, 9, 10, 11, 12, 13};
 constexpr uint8_t commutationTable[] = {
   0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100
 };
-constexpr int levels[] = {
-  0, 2, 4, 6, 8, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500,
-  600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000
-};
-constexpr int MAX_HZ = levels[sizeof(levels) / sizeof(levels[0]) - 1];
+constexpr int levels[] = {0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000};
+constexpr int MAX_LEVEL = sizeof(levels) / sizeof(levels[0]) - 1;
+constexpr int MAX_HZ = levels[MAX_LEVEL];
 constexpr uint32_t TIMEOUT_MS = 750;
 constexpr uint32_t COAST_MS = 1000;
 constexpr uint8_t DEAD_TIME_US = 5;
@@ -45,7 +43,7 @@ inline __attribute__((always_inline)) void applyStep() {
   PORTB |= portBSteps[index];
 }
 
-// Giữ phần lẻ của chu kỳ để 7 kHz không bị làm tròn về một số tick cố định.
+// Giữ phần lẻ của chu kỳ để tránh sai số tần số khi chu kỳ không nguyên tick.
 inline __attribute__((always_inline)) void scheduleStep() {
   const uint16_t old = remainderTicks;
   remainderTicks += periodFraction;
@@ -128,19 +126,20 @@ void setFrequency(int hz) {
   setPeriod(appliedHz, true);
 }
 
+int levelIndex(int magnitude) {
+  for (int i = 0; i <= MAX_LEVEL; ++i) {
+    if (levels[i] == magnitude) return i;
+  }
+  return -1;
+}
+
 void adjustFrequency(bool up) {
   if (coasting) return;
-  const int magnitude = abs(targetHz);
-  const bool away = targetHz == 0 || (targetHz > 0) == up;
-  int next = 0;
-  for (int level : levels) {
-    if (away ? level > magnitude : level >= magnitude) {
-      if (away) next = level;
-      break;
-    }
-    next = level;
-  }
-  setFrequency((targetHz == 0 ? up : targetHz > 0) ? next : -next);
+  const int index = levelIndex(abs(targetHz));
+  const int current = targetHz < 0 ? -index : index;
+  const int next = current + (up ? 1 : -1);
+  if (abs(next) > MAX_LEVEL) return;
+  setFrequency(next < 0 ? -levels[-next] : levels[next]);
 }
 
 void pollButtons() {
@@ -208,7 +207,7 @@ void command(const char *line) {
       return;
     }
     const int hz = atoi(digits);
-    if (hz > MAX_HZ) disconnectWeb();
+    if (levelIndex(hz) < 0) disconnectWeb();
     else if (connected) setFrequency(reverse ? -hz : hz);
   } else {
     disconnectWeb();
@@ -262,7 +261,7 @@ void loop() {
   const uint32_t now = millis();
   if (now - reportMs >= 100 && Serial.availableForWrite() >= 32) {
     reportMs = now;
-    Serial.print("MEGA6,3,");
+    Serial.print("MEGA6,4,");
     Serial.print(connected ? 1 : 0);
     Serial.print(',');
     Serial.print(targetHz);

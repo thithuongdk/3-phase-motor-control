@@ -1,11 +1,13 @@
 export const pins = ['D8_UH', 'D9_VH', 'D10_WH', 'D11_UL', 'D12_VL', 'D13_WL'];
 export const steps = [0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100];
 
-export const levels = Object.freeze([
-  0, 2, 4, 6, 8, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500,
-  600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000
-]);
+export const levels = Object.freeze([0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000]);
 export const maxHz = levels[levels.length - 1];
+
+/** @param {number} hz */
+export function isSetpoint(hz) {
+  return levels.includes(Math.abs(hz));
+}
 
 /** @param {number} hz @param {number} direction */
 export function nextFrequency(hz, direction) {

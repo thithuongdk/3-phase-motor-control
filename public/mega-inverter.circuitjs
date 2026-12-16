@@ -165,7 +165,7 @@
     <x x="80 362 140 362" f="4" si="16" te="Pha W    D10 → WH       D13 → WL"/>
     <x x="80 400 140 400" f="4" si="16" te="Mô hình giả định thứ tự dây như trên. Đối chiếu với mạch thực tế." co="#7dd3fc"/>
     <x x="80 426 140 426" f="4" si="15" te="Dấu dương đi từ bước 0 đến 5. Dấu âm đi theo thứ tự ngược lại."/>
-    <x x="80 464 140 464" f="4" si="15" te="Dải đặt từ −7 đến +7 kHz. Tại 0 Hz cả sáu ngõ ra đều tắt."/>
+    <x x="80 464 140 464" f="4" si="15" te="21 nấc từ −8 đến +8 kHz. Tại 0 Hz cả sáu ngõ ra đều tắt."/>
     <x x="80 490 140 490" f="4" si="15" te="Khởi động tối đa 33 Hz. Thay đổi tiếp 1 Hz mỗi 10 ms."/>
     <x x="80 516 140 516" f="4" si="15" te="D2 và D3 dùng INPUT_PULLUP. Chống dội 30 ms."/>
     <x x="80 552 140 552" f="4" si="16" te="USB Serial 115200 baud / mức logic 0–5 V" co="#7dd3fc"/>
@@ -220,7 +220,7 @@
     <x x="55 478 115 478" f="4" si="15" te="Hai IGBT và diode hồi dòng nối chung tại đầu ra pha."/>
   </ccm>
   <x x="60 75 120 75" f="4" si="24" te="Mega 2560" co="#7dd3fc"/>
-  <x x="60 103 120 103" f="4" si="15" te="6 bước / 0–5 V / −7…+7 kHz" co="#7dd3fc"/>
+  <x x="60 103 120 103" f="4" si="15" te="6 bước / 0–5 V / −8…+8 kHz" co="#7dd3fc"/>
   <x x="366 75 426 75" f="4" si="24" te="Gate drivers U / V / W" co="#c4b5fd"/>
   <x x="366 103 426 103" f="4" si="15" te="24 V → DC/DC cách ly → 15 V / 2 kênh" co="#c4b5fd"/>
   <x x="767 75 827 75" f="4" si="24" te="IGBT half-bridge modules" co="#fdba74"/>
