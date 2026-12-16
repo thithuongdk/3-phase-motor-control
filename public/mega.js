@@ -1,4 +1,4 @@
-import {setCircuitFrequency, resetCircuit} from './mega-circuit.js?v=7';
+import {setCircuitFrequency, resetCircuit, levels, maxHz, nextFrequency} from './mega-circuit.js?v=8';
 
 const byId = id => document.getElementById(id);
 const connect = byId('connect');
@@ -9,6 +9,7 @@ const source = byId('mega-source');
 const status = byId('status');
 const encoder = new TextEncoder();
 const supported = Boolean(navigator.serial);
+const limitHz = () => session && session.version !== 3 ? 50 : maxHz;
 let session = null;
 let previewHz = 0;
 
@@ -28,7 +29,7 @@ function render() {
   status.dataset.online = String(online);
   const target = targetHz();
   byId('level-frequency').textContent = target + ' Hz';
-  byId('setpoint').textContent = !target ? '0 · Dừng' : (target > 0 ? '+' : '') + target + (target > 0 ? ' · Thuận' : ' · Nghịch');
+  byId('setpoint').textContent = !target ? '0 · Dừng' : (target > 0 ? '+' : '') + target + ' Hz';
   byId('board-hz').textContent = online ? session.actual + ' Hz' : '—';
   source.disabled = !online || waiting;
   stop.disabled = Boolean(session && !online);
@@ -36,43 +37,62 @@ function render() {
   slider.disabled = !canStep;
   hz.disabled = !enabled;
   hz.readOnly = waiting || blocked;
-  byId('minus').disabled = !canStep || targetHz() <= -50;
-  byId('plus').disabled = !canStep || targetHz() >= 50;
+  byId('minus').disabled = !canStep || target <= -limitHz();
+  byId('plus').disabled = !canStep || target >= limitHz();
 
   let note = online ? 'Điều khiển trực tiếp Mega qua USB.' : 'Chỉ chạy mô phỏng CircuitJS.';
   if (online && !source.checked) note = 'Chọn Nút mô phỏng để điều khiển từ web.';
   else if (!enabled) note = 'Đang chuyển kết nối USB…';
   else if (waiting) note = 'Đang chờ board xác nhận…';
   else if (blocked) note = 'Đã tắt ngõ ra. Chờ rotor dừng hẳn trước khi chạy lại.';
-  else if (!valid) note = 'Nhập số nguyên từ −50 đến +50 Hz.';
+  else if (!valid) note = 'Nhập số nguyên từ −' + limitHz() + ' đến +' + limitHz() + ' Hz.';
   else if (reverse) note = 'Bấm Dừng trước khi đổi chiều.';
   else if (value !== targetHz()) note = 'Chưa áp dụng mức mới.';
+  else if (online && session.version < 3) note = 'Sketch cũ giới hạn ±50 Hz. Nạp v3 để dùng toàn bộ dải.';
   else if (value && Math.abs(value) < 17) note = 'Dưới 17 Hz, mỗi bước chỉ phát xung khoảng 10 ms.';
   byId('note').textContent = note;
 }
 
+function setLimits() {
+  const limit = limitHz();
+  hz.min = -limit;
+  hz.max = limit;
+  slider.min = -levels.indexOf(limit);
+  slider.max = levels.indexOf(limit);
+}
+
+function syncSlider(value) {
+  const index = levels.findIndex(level => level >= Math.abs(value));
+  const lower = levels[index - 1];
+  const nearest = index > 0 && Math.abs(value) - lower < levels[index] - Math.abs(value) ? index - 1 : index;
+  slider.value = Math.sign(value) * nearest;
+  slider.setAttribute('aria-valuetext', value + ' Hz');
+}
+
 function select(value) {
-  slider.value = value;
-  hz.value = slider.value;
+  hz.value = value;
+  syncSlider(value);
   render();
 }
 
-slider.oninput = () => select(slider.value);
+slider.oninput = () => {
+  const index = slider.valueAsNumber;
+  select(Math.sign(index) * levels[Math.abs(index)]);
+};
 hz.oninput = () => {
-  if (hz.validity.valid) slider.value = hz.value;
+  if (hz.validity.valid) syncSlider(hz.valueAsNumber);
   render();
 };
-function step(delta) {
-  const target = targetHz();
-  const next = Math.max(-50, Math.min(50, target + delta));
-  const value = next * target < 0 ? 0 : next;
+function step(direction) {
+  const value = nextFrequency(targetHz(), direction);
+  if (Math.abs(value) > limitHz()) return;
   select(value);
-  if (session?.version === 2) send(value, delta > 0 ? 'UP' : 'DOWN');
+  if (value && session?.version === 3) send(value, direction > 0 ? 'UP' : 'DOWN');
   else send(value);
 }
 
-byId('minus').onclick = () => step(-5);
-byId('plus').onclick = () => step(5);
+byId('minus').onclick = () => step(-1);
+byId('plus').onclick = () => step(1);
 
 async function close(s, message) {
   if (session !== s || s.closing) return;
@@ -92,6 +112,7 @@ async function close(s, message) {
   s.writer?.releaseLock();
   try { await s.port.close(); } catch {}
   session = null;
+  setLimits();
   status.textContent = 'Mô phỏng · ' + message;
   render();
   connect.disabled = false;
@@ -106,7 +127,7 @@ function write(s, command) {
 
 function send(hertz, command = hertz === 0 ? 'STOP' : 'SET,' + hertz) {
   const s = session;
-  if (document.hidden) return;
+  if (document.hidden || Math.abs(hertz) > limitHz()) return;
   if (!s) {
     previewHz = hertz;
     setCircuitFrequency(hertz);
@@ -143,10 +164,11 @@ hz.onkeydown = event => {
 };
 
 function receive(s, line) {
-  const frame = /^MEGA6,([12]),([01]),(-?\d{1,2}),(-?\d{1,2}),([01])\r?$/.exec(line);
+  const frame = /^MEGA6,([123]),([01]),(-?\d{1,4}),(-?\d{1,4}),([01])\r?$/.exec(line);
   if (!frame || s.closing || s !== session) return;
   const [, version, active, target, actual, coast] = frame.map(Number);
-  if (Math.abs(target) > 50 || Math.abs(actual) > 50) return;
+  const limit = version === 3 ? maxHz : 50;
+  if (Math.abs(target) > limit || Math.abs(actual) > limit) return;
 
   if (!s.openSent) {
     s.openSent = true;
@@ -159,11 +181,15 @@ function receive(s, line) {
   }
   if (!s.ready && (target || actual)) return;
   if (!s.ready) source.checked = true;
-  s.version = version;
+  if (s.version !== version) {
+    s.version = version;
+    setLimits();
+  }
   s.ready = true;
   s.lastReport = performance.now();
   if (s.target !== target && hz.valueAsNumber === s.target) {
-    hz.value = slider.value = target;
+    hz.value = target;
+    syncSlider(target);
   }
   s.target = target;
   s.actual = actual;
@@ -214,6 +240,7 @@ connect.onclick = async () => {
     previewHz = 0;
     setCircuitFrequency(0);
     session = s;
+    setLimits();
     s.reader = port.readable.getReader();
     s.writer = port.writable.getWriter();
     status.textContent = 'Đang nhận diện sketch mega_web…';
@@ -241,4 +268,5 @@ if (!supported) {
   connect.disabled = true;
   status.textContent = 'Mô phỏng · USB cần Chrome hoặc Edge.';
 }
+setLimits();
 select(0);

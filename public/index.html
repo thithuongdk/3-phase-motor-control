@@ -198,7 +198,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <section class="controls" aria-label="Điều khiển Arduino Mega 2560">
 <div class="control">
 <strong>Tần số đặt · <span id="level-frequency">0 Hz</span></strong>
-<div class="level-buttons"><button id="minus" title="Giảm 5 Hz · D3" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="plus" title="Tăng 5 Hz · D2" type="button" disabled>+ Tăng</button></div>
+<div class="level-buttons"><button id="minus" title="Giảm một nấc · D3" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="plus" title="Tăng một nấc · D2" type="button" disabled>+ Tăng</button></div>
 </div>
 <div class="control-actions"><button id="stop" type="button">Dừng</button><button id="reset" type="button">Đặt lại</button><button id="expand" type="button" aria-label="Phóng to sơ đồ">Phóng to</button></div>
 <div class="values"><span>Tần số mô phỏng <strong id="actual">0 Hz</strong></span><span id="state">Đang tải</span></div>
@@ -245,8 +245,9 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <div class="measurement-stack">
 <section class="frequency-panel" id="mega-frequency" aria-labelledby="frequency-title">
 <h2 id="frequency-title">Tần số đầu ra Mega 2560 trong mô phỏng</h2>
-<div class="manual"><label for="hz">Đặt tần số (Hz)</label><input id="hz" type="number" min="-50" max="50" step="1" value="0" required><input id="slider" aria-label="Đặt tần số điện" type="range" min="-50" max="50" step="1" value="0"></div>
-<p>Nhấn Enter sau khi nhập số hoặc thả thanh trượt để áp dụng. Nút − và + đổi ngay 5 Hz.</p><p id="note" role="status"></p>
+<p><strong>7 kHz là tần số điện đặt.</strong> Chỉ thử tín hiệu logic khi đã ngắt tầng công suất. Chưa xác minh driver, IGBT và động cơ ở dải này.</p>
+<div class="manual"><label for="hz">Đặt tần số (Hz)</label><input id="hz" type="number" min="-7000" max="7000" step="1" value="0" required><input id="slider" aria-label="Đặt tần số điện" type="range" min="-25" max="25" step="1" value="0"></div>
+<p>Nhấn Enter sau khi nhập số hoặc thả thanh trượt để áp dụng. Nút −, nút + và thanh trượt chọn từng nấc. Ô nhập cho phép đặt từng Hz.</p><p id="note" role="status"></p>
 <div class="frequency-legend"><span>Thời gian mô phỏng <strong id="simtime">0 ms</strong></span><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tần số đặt <strong id="frequency-command">0 Hz</strong></span></div>
 <span class="chart-unit">Tần số điện (Hz)</span>
 <canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện Mega đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
@@ -257,7 +258,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
 <div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
 </dl>
-<p>Khi khởi động, độ lớn tần số bằng mức đặt hoặc 33 Hz nếu đặt cao hơn. Mỗi 10 ms tần số dịch 1 Hz về mức đặt. Sau khi dừng, firmware chờ ít nhất 1 giây trước khi nhận lệnh chạy lại.</p>
+<p>Mega khởi động ở tối đa 33 Hz và thay đổi 1 Hz mỗi 10 ms. Khi không dùng USB, mô phỏng áp dụng ngay các thay đổi có tần số trên 50 Hz. Sau khi dừng, firmware chờ ít nhất 1 giây trước khi nhận lệnh chạy lại.</p>
 <p>Đo từ khi mô phỏng nhận mức đặt mới. Thời gian thực lấy từ trình duyệt, thời gian mô phỏng và RPM lấy từ CircuitJS. Độ trễ này không đo trên motor thật.</p>
 </section>
 <details class="scope-guide" id="scope-guide">
@@ -265,17 +266,17 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <dl class="scope-grid">
 <div><dt>6 đầu ra Mega</dt><dd>D8, D9, D10 là UH, VH, WH. D11, D12, D13 là UL, VL, WL theo sơ đồ mô phỏng. Mỗi hàng là một ngõ logic 0–5 V.</dd></div>
 <div><dt>6 đầu vào GH / GL</dt><dd>V<sub>GE</sub> của từng IGBT đo từ gate đến emitter riêng. GH dùng mốc pha tương ứng, GL dùng DC−. Các hàng thẳng với tín hiệu Mega cùng nhánh.</dd></div>
-<div><dt>Điện áp dây</dt><dd>Đo tại motor sau khi đổi chéo V/W. UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
+<div><dt>Điện áp dây</dt><dd>Đo tại đầu động cơ. UV = V<sub>U</sub> − V<sub>V</sub>, VW = V<sub>V</sub> − V<sub>W</sub> và WU = V<sub>W</sub> − V<sub>U</sub>.</dd></div>
 <div><dt>Dòng cuộn dây</dt><dd>Ba ampe kế mắc nối tiếp với ba cuộn tam giác. Dấu dương theo chiều U→V, V→W và W→U. Dòng dây U bằng I<sub>UV</sub> − I<sub>WU</sub>.</dd></div>
 </dl>
 <p class="scope-units">Bốn biểu đồ dùng chung đồng hồ CircuitJS. Di chuột hoặc chạm vào đường sóng để so sánh giá trị cùng thời điểm. Ở chế độ góc điện, 0° là đầu bước 0. Mỗi cột rộng 60°. Đồ thị cập nhật sau mỗi chu kỳ hoàn chỉnh. Ở chế độ thời gian, mốc 0 ở mép phải là mẫu mới nhất. Chọn 100 µs để xem chuyển mạch, 50–250 ms để so sánh các pha. Phóng to biểu đồ để xem chi tiết. Các giá trị do bộ giải tính, kể cả khi kết nối USB.</p>
-<p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Chiều thuận đi theo 0 → 1 → 2 → 3 → 4 → 5, chiều nghịch theo 0 → 5 → 4 → 3 → 2 → 1. Mỗi lần chuyển bước có khoảng tắt 5 µs trong mô phỏng. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
+<p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Mỗi lần chuyển bước có khoảng tắt 5 µs trong mô phỏng. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
 <p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
-<details class="level-guide help" id="speed-levels"><summary>21 mức bằng nút bấm · 101 giá trị đặt qua web</summary><p>Từ 0, mỗi lần nhấn thay đổi 5 Hz đến giới hạn ±50 Hz. Ô nhập và thanh trượt cho phép đặt từng Hz. Để đổi chiều, về 0 và chờ rotor dừng hẳn trước khi chọn chiều mới.</p>
+<details class="level-guide help" id="speed-levels"><summary>51 nấc từ −7 kHz đến +7 kHz</summary><p>Từ 0, các nấc mỗi bên là 2, 4, 6, 8, 10, 30, 50, 70, 90 và 100 Hz. Sau đó tăng từng 100 Hz đến 1 kHz, rồi từng 1 kHz đến 7 kHz. Về 0 và chờ rotor dừng hẳn trước khi đổi dấu.</p>
 <p>Không có USB, các nút chỉ điều khiển mô phỏng. Khi kết nối, công tắc Nút trên board khóa lệnh đổi tần số từ web. Nút mô phỏng cho phép điều khiển trực tiếp. D2 và D3 vẫn hoạt động ở cả hai chế độ. Khi chuyển chế độ, board về 0 Hz.</p></details>
 </div>
-<aside class="measurement-stack" aria-label="Tốc độ và chiều quay động cơ">
+<aside class="measurement-stack" aria-label="Tốc độ động cơ">
 <details class="speed-guide" id="speed-guide" open>
 <summary>Tốc độ đặt và RPM rotor</summary>
 <dl class="speed-values">
@@ -286,9 +287,8 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <label class="control" for="poles"><strong>Số cực từ rotor dùng để mô phỏng</strong><select id="poles"><option value="2">2 cực · 1 đôi cực</option><option value="4" selected>4 cực · 2 đôi cực</option><option value="6">6 cực · 3 đôi cực</option><option value="8">8 cực · 4 đôi cực</option><option value="12">12 cực · 6 đôi cực</option></select></label>
 <label class="control inertia-control" for="inertia"><strong>Quán tính rotor</strong><input id="inertia" type="range" min="0.001" max="0.020" value="0.003" step="0.0001" aria-label="Quán tính rotor" aria-describedby="inertia-note"><output id="inertia-value" for="inertia" aria-hidden="true">0,0030 kg·m²</output><span class="rotor-note" id="inertia-note">Quán tính thấp giúp rotor đổi tốc độ nhanh hơn.</span></label>
 <p>Bốn hàng U1–W4 chỉ minh họa cách nhóm cuộn stator. Bộ giải tính ba nhánh tương đương đấu tam giác. Số cực là thông số độc lập, mặc định 4 cực (2 đôi cực). Đổi số cực sẽ đặt lại mô phỏng.</p>
-<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × |f| / số cực (RPM). Với 4 cực, 50 Hz tương ứng 1.500 RPM đồng bộ. Hình rotor bám theo góc cơ của CircuitJS. RPM hiển thị là độ lớn tức thời, chiều quay lấy theo dấu RPM.</p>
+<p>Tốc độ đồng bộ n<sub>s</sub> = 120 × |f| / số cực (RPM). Với 4 cực, 50 Hz tương ứng 1.500 RPM đồng bộ. Hình rotor bám theo góc cơ của CircuitJS. RPM hiển thị là độ lớn tức thời.</p>
 <p>Mức 0 tắt cả sáu ngõ ra. Rotor giảm tốc theo quán tính. Dưới 17 Hz, giới hạn bật 10 ms mỗi bước tạo khoảng tắt dài. RPM có thể dao động hoặc đổi dấu trong từng bước.</p>
-<p>Trong mô phỏng, V và W được đổi chéo ở đầu động cơ. Khi quay ổn định, chiều thuận (+) cùng chiều kim đồng hồ, chiều nghịch (−) ngược chiều kim đồng hồ. RPM do CircuitJS tính. Chiều quay thực tế phụ thuộc cách đấu dây và phía quan sát.</p>
 </details>
 </aside>
 </section>
@@ -325,7 +325,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </figure>
 </div>
 <p class="transform-explain">Ba dải UVW là xung 0–5 V của D8, D9, D10 trong mô phỏng. Đồ thị hiển thị tối đa một chu kỳ điện ở tần số hiện tại. Phần trăm là tỷ lệ thời gian bật trong khoảng hiển thị, kể cả lúc ngắt giữa các bước.</p>
-<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke dùng điện áp U–V, V–W và W–U ở đầu motor. Ba pha U, V, W của nghịch lưu đi tới U, W, V của motor. Mỗi mẫu lấy trung bình trong 100 µs. Bộ lọc làm mượt vector trong hệ dq rồi đổi ngược về αβ. Trục d theo góc điện suy ra từ thứ tự và tiến độ của 6 bước. Trục q đi trước d 90°. Đây là phép phân tích mô phỏng, Mega không điều khiển theo dq.</p>
+<p class="transform-explain" id="vector-filter-note">Biến đổi Clarke dùng điện áp U–V, V–W và W–U ở đầu motor. Mỗi mẫu lấy trung bình trong 10 µs. Bộ lọc làm mượt vector trong hệ dq rồi đổi ngược về αβ. Trục d theo góc điện suy ra từ thứ tự và tiến độ của 6 bước. Trục q đi trước d 90°. Đây là phép phân tích mô phỏng, Mega không điều khiển theo dq.</p>
 </section>
 <section class="hardware" id="hardware" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0" hidden>
 <p>Arduino Mega 2560 Rev3 · ATmega2560 điều khiển ba module SEMiX402GB066HDs qua sáu kênh A2415S + HCPL-3120.</p>
@@ -344,12 +344,12 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <tr><td>VL · V dưới</td><td>D12</td><td>PB6</td><td>OUTPUT</td><td>L driver V</td></tr>
 <tr><td>WH · W trên</td><td>D10</td><td>PB4</td><td>OUTPUT</td><td>H driver W</td></tr>
 <tr><td>WL · W dưới</td><td>D13</td><td>PB7</td><td>OUTPUT</td><td>L driver W · dùng chung LED L</td></tr>
-<tr><td>Tăng</td><td>D2</td><td>PE4</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · +5 Hz</td></tr>
-<tr><td>Giảm</td><td>D3</td><td>PE5</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · −5 Hz</td></tr>
+<tr><td>Tăng</td><td>D2</td><td>PE4</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · tăng một nấc</td></tr>
+<tr><td>Giảm</td><td>D3</td><td>PE5</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · giảm một nấc</td></tr>
 <tr><td>COM logic</td><td>GND</td><td>GND</td><td>Mốc 0 V</td><td>COM đầu vào ba driver và hai nút</td></tr>
 </tbody></table></div>
 <p class="connection-note">Tên các pha UH/UL, VH/VL, WH/WL là giả định của CircuitJS. Sketch chỉ định thứ tự D8–D13. Cần đối chiếu với dây thực tế. Mạch mô phỏng dùng logic 0–5 V, bus DC 300 V và điện trở đầu vào 180 Ω theo mô hình hiện có.</p>
-<p>Nhấn một lần thay đổi 5 Hz, giữ không lặp. Nhấn cả hai nút để dừng. Nhả cả hai ít nhất 30 ms trước khi nhấn tiếp. Hai nút hoạt động cả khi không cắm USB.</p>
+<p>Với sketch v3, mỗi lần nhấn đổi một nấc, giữ không lặp. Nhấn cả hai nút để dừng. Nhả cả hai ít nhất 30 ms trước khi nhấn tiếp. Hai nút hoạt động cả khi không cắm USB.</p>
 <p class="connection-note">Ngắt nguồn công suất khi cắm USB, nạp hoặc mở cổng vì Mega có thể reset. Kiểm tra riêng trạng thái D13 khi khởi động. Mốc emitter phía gate và COM logic thuộc hai phía cách ly. Firmware chưa đo dòng hay tốc độ rotor. Nút Dừng trên web không thay thế ngắt khẩn cấp phần cứng.</p>
 <h3>Nguồn, nút trên board và nạp chương trình</h3>
 <div class="board-table-wrap"><table class="board-table" id="board-service-table"><thead><tr><th>Tên trên board</th><th>Chân hoặc cổng</th><th>Chức năng</th></tr></thead><tbody>
@@ -383,7 +383,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <details class="component-guide" id="component-guide" open>
 <summary>Arduino Mega và linh kiện công suất</summary>
 <p>Tra GPIO và phân công các chân trong <a href="#mega-pinmap">bảng chân Mega 2560</a>. Tệp mạch cần trang web để phát sáu nguồn logic theo thời gian CircuitJS.</p>
-<p>Giải nén ZIP, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE, chọn Mega 2560 và cổng USB rồi Upload. Đóng Serial Monitor và Serial Plotter. Trong Chrome hoặc Edge trên máy tính, bấm Kết nối Mega và chọn cổng của board. Kết nối bắt đầu ở 0 Hz. Khi ẩn trang, web yêu cầu dừng. Nếu mất heartbeat 750 ms, firmware tắt cả sáu ngõ ra.</p>
+<p>Ngắt nguồn công suất trước khi nạp và thử tín hiệu. Giải nén ZIP, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE, chọn Mega 2560 và cổng USB rồi Upload. Đóng Serial Monitor và Serial Plotter. Trong Chrome hoặc Edge trên máy tính, bấm Kết nối Mega và chọn cổng của board. Kết nối bắt đầu ở 0 Hz. Khi ẩn trang, web yêu cầu dừng. Nếu mất heartbeat 750 ms, firmware tắt cả sáu ngõ ra.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>
@@ -413,4 +413,4 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </details>
 </section>
 </div>
-</main><script type="module" src="mega.js?v=7"></script></body></html>
+</main><script type="module" src="mega.js?v=8"></script></body></html>

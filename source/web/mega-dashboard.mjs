@@ -1,4 +1,5 @@
 import {createScopes} from './mega-scopes.mjs';
+export {levels, maxHz, nextFrequency} from '../../public/mega-model.mjs';
 import {MegaModel, pins} from '../../public/mega-model.mjs';
 import {drawFrequencyPlot} from './frequency-plot.mjs';
 import {createTransformView} from './transform-view.mjs';
@@ -108,11 +109,11 @@ function recordTelemetry(time) {
   const output=emittedHz();
   const target=commandHz();
   const last=frequencyHistory.at(-1);
+  while(frequencyHistory.length>1&&frequencyHistory[1].time<time-.5) frequencyHistory.shift();
   if(last?.target!==target||last?.output!==output) {
     const reading={time,target,output};
     if(last?.time===time) frequencyHistory[frequencyHistory.length-1]=reading;
     else frequencyHistory.push(reading);
-    while(frequencyHistory.length>2&&frequencyHistory[1].time<time-.5) frequencyHistory.shift();
   }
   if(!startup||!motor) return;
   const frequencyReached=startup.frequencyPending&&output===startup.target;
@@ -190,7 +191,7 @@ function refreshReadouts() {
   const rpm=rotor?.rpm??0;
   const moving=Math.abs(rpm)>=rotorStopRpm;
   byId('rpm').textContent=byId('rotor-rpm-reading').textContent=rotor?(moving?rpmFormat.format(Number(Math.abs(rpm).toFixed(Math.abs(rpm)<10?2:0))):'0')+' RPM':'—';
-  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(controller.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):rpm>0?'Cùng chiều kim đồng hồ':'Ngược chiều kim đồng hồ';
+  byId('rotor-status').textContent=!rotor?'Thiếu mô hình động cơ':!moving?(controller.running&&sim.isRunning()?'Đang khởi động':'Đứng yên'):'Đang quay';
   const solver=byId('solver');
   solver.hidden=sim.isRunning();
   if(!solver.hidden) {
@@ -198,7 +199,9 @@ function refreshReadouts() {
     solver.textContent=reason?'CircuitJS đã dừng · '+reason:'CircuitJS đang tạm dừng. Dùng Run / Stop trong khung mô phỏng để tiếp tục.';
   }
   updatePace(time);
-  drawFrequencyPlot(frequencyChart,frequencyHistory,time,50,true);
+  const peak=frequencyHistory.reduce((max,sample)=>Math.max(max,Math.abs(sample.output),Math.abs(sample.target)),0);
+  const range=peak<=50?50:peak<=100?100:peak<=1000?1000:7000;
+  drawFrequencyPlot(frequencyChart,frequencyHistory,time,range,true);
 }
 
 function render(now) {
@@ -333,7 +336,7 @@ canvas.addEventListener('load',()=>{
 });
 
 async function start() {
-  const response=await fetch('mega-inverter.circuitjs?v=7');
+  const response=await fetch('mega-inverter.circuitjs?v=8');
   if(!response.ok) throw new Error('Không đọc được mạch Mega.');
   circuit=scopes.circuit(await response.text());
   const mobile=window.matchMedia('(max-width:720px)').matches;

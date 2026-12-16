@@ -2,11 +2,11 @@
 // Tich phan theo khung đo, bien doi Clarke/Park, roi loc trong he dq.
 export const samplePeriod = .0001;
 
-export function carrierFrame(time, origin) {
-  return Math.floor((time - origin) / samplePeriod + 1e-9);
+export function carrierFrame(time, origin, period = samplePeriod) {
+  return Math.floor((time - origin) / period + 1e-9);
 }
 
-export function createVoltageMeasurement() {
+export function createVoltageMeasurement(period = samplePeriod) {
   let previous, frame, result;
 
   function reset() {
@@ -22,12 +22,12 @@ export function createVoltageMeasurement() {
   // Bo loc chi tiep tuc tu khung truoc khi thu tu khung va chieu con lien tuc.
   function finishFrame(end) {
     if (!frame.completeStart || frame.angle === undefined) return;
-    const alpha = frame.areaAlpha / samplePeriod, beta = frame.areaBeta / samplePeriod;
+    const alpha = frame.areaAlpha / period, beta = frame.areaBeta / period;
     if (!Number.isFinite(alpha) || !Number.isFinite(beta)) return;
     const cosine = Math.cos(frame.angle), sine = Math.sin(frame.angle);
     const d = alpha * cosine + beta * sine;
     const q = beta * cosine - alpha * sine;
-    const gain = frame.hz > 0 ? -Math.expm1(-8 * frame.hz * samplePeriod) : .4;
+    const gain = frame.hz > 0 ? -Math.expm1(-8 * frame.hz * period) : .4;
     const continuous = result?.index === frame.index - 1 &&
       result.running === frame.running && result.forward === frame.forward;
     const filteredD = continuous ? result.filtered.d + gain * (d - result.filtered.d) : d;
@@ -46,7 +46,7 @@ export function createVoltageMeasurement() {
   function sample(time, motor, controller) {
     const origin = controller.carrierOrigin ?? 0;
     if (time < origin) return;
-    const index = carrierFrame(time, origin);
+    const index = carrierFrame(time, origin, period);
     // Lay moi buoc tinh hop le, gom cac buoc ngan tai canh chuyen mach.
     // Mo hinh tam giac co ba nhanh tuong duong cho bon nhom cuon U/V/W.
     // So cuon stator va so doi cuc rotor duoc khai bao rieng tren giao dien.
@@ -58,7 +58,7 @@ export function createVoltageMeasurement() {
     if (frame?.index === index) {
       integrate(alpha, beta, time - previous.time);
     } else {
-      const start = origin + index * samplePeriod;
+      const start = origin + index * period;
       const contiguous = frame?.index === index - 1 && time > previous.time;
       if (contiguous) {
         const elapsed = Math.max(0, Math.min(start, time) - previous.time);
@@ -73,7 +73,7 @@ export function createVoltageMeasurement() {
       if (contiguous) integrate(alpha, beta, Math.max(0, time - start));
     }
     // Doc goc tham chieu sau khi trang thai dau khung da cap nhat.
-    if (frame.angle === undefined && time >= frame.start + samplePeriod / 4) {
+    if (frame.angle === undefined && time >= frame.start + period / 4) {
       frame.angle = controller.electricalAngle;
       frame.hz = controller.hz;
       frame.running = controller.running;

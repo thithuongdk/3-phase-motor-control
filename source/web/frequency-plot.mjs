@@ -16,7 +16,7 @@ export function drawFrequencyPlot(canvas, history, elapsed, maxHz, signed = fals
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, width, height);
 
-  const left = 35;
+  const left = maxHz >= 1000 && signed ? 46 : 35;
   const top = 14;
   const right = width - 15;
   const bottom = height - 30;

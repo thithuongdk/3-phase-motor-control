@@ -87,7 +87,7 @@ function drawGates(canvas, points, end, span, phaseBits, divisions) {
   arrow(ctx, left, floor, right, floor, textColor);
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
-  ctx.fillText(format.format(span * 1000) + ' ms', (left + right) / 2, height - 9);
+  ctx.fillText((span < .001 ? format.format(span * 1e6) + ' µs' : format.format(span * 1000) + ' ms'), (left + right) / 2, height - 9);
 }
 
 export function frameDuty(points, end, bit, span) {
@@ -178,7 +178,8 @@ export function createTransformView(panel, sixStep = false) {
   const rawLabel = panel.querySelector('#vector-raw');
   const filteredLabel = panel.querySelector('#vector-filtered');
   const gates = [];
-  const measurement = createVoltageMeasurement();
+  // Ở 7 kHz một bước chỉ dài 23,8 µs, ngắn hơn khung PWM 100 µs của STM32.
+  const measurement = createVoltageMeasurement(sixStep ? .00001 : samplePeriod);
   let previousMask = -1;
 
   function reset() {

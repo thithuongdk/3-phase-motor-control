@@ -1,43 +1,104 @@
+#ifdef __AVR__
+#include <util/atomic.h>
+#if !defined(__AVR_ATmega2560__) || F_CPU != 16000000UL
+#error "Select Arduino Mega 2560 at 16 MHz"
+#endif
+#endif
+
 constexpr uint8_t gatePins[] = {8, 9, 10, 11, 12, 13};
 constexpr uint8_t commutationTable[] = {
   0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100
 };
-constexpr uint32_t MAX_ON_US = 10000;  // Giữ giới hạn một bước của bản ADC khi mở rộng xuống 1 Hz.
+constexpr int levels[] = {
+  0, 2, 4, 6, 8, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500,
+  600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000
+};
+constexpr int MAX_HZ = levels[sizeof(levels) / sizeof(levels[0]) - 1];
 constexpr uint32_t TIMEOUT_MS = 750;
 constexpr uint32_t COAST_MS = 1000;
 constexpr uint8_t DEAD_TIME_US = 5;
-
 constexpr uint8_t UP_PIN = 2;
 constexpr uint8_t DOWN_PIN = 3;
-constexpr int BUTTON_STEP_HZ = 5;
+
 bool buttonsReleased = false;
 bool connected = false;
-bool energized = false;
 bool coasting = false;
 int targetHz = 0;
 int appliedHz = 0;
-uint8_t stepIndex = 0;
-uint32_t lastPingMs, stopMs, rampMs, reportMs;
-uint32_t lastUs, onUs, phase;
+uint32_t lastPingMs, stopMs, rampMs, reportMs, lastUs;
+volatile uint8_t stepIndex, stride;
+volatile uint16_t periodTicks, periodFraction;
+volatile bool limitPulse;
+uint16_t remainderTicks;
+uint8_t portHSteps[6], portBSteps[6];
 
-void allOff() {
-  for (uint8_t pin : gatePins) digitalWrite(pin, LOW);
-  energized = false;
+inline __attribute__((always_inline)) void allOff() {
+  PORTH &= ~0x60;
+  PORTB &= ~0xf0;
 }
 
-void applyStep() {
+inline __attribute__((always_inline)) void applyStep() {
   allOff();
-  delayMicroseconds(DEAD_TIME_US);
-  onUs = micros();
-  const uint8_t mask = commutationTable[stepIndex];
-  for (uint8_t i = 0; i < 6; ++i) {
-    if (mask & (32 >> i)) digitalWrite(gatePins[i], HIGH);
+  const uint8_t index = stepIndex;
+  __builtin_avr_delay_cycles(DEAD_TIME_US * 16);
+  PORTH |= portHSteps[index];
+  PORTB |= portBSteps[index];
+}
+
+// Giữ phần lẻ của chu kỳ để 7 kHz không bị làm tròn về một số tick cố định.
+inline __attribute__((always_inline)) void scheduleStep() {
+  const uint16_t old = remainderTicks;
+  remainderTicks += periodFraction;
+  OCR1A = periodTicks - 1 + (remainderTicks < old);
+  const bool slow = limitPulse;
+  const uint8_t mode = _BV(WGM12) | _BV(CS11) | (slow ? _BV(CS10) : 0);
+  if (TCCR1B != mode) {
+    TIFR1 = _BV(OCF1B);
+    TIMSK1 = _BV(OCIE1A) | (slow ? _BV(OCIE1B) : 0);
+    TCCR1B = mode;
   }
-  energized = true;
+}
+
+ISR(TIMER1_COMPA_vect) {
+  scheduleStep();
+  uint8_t next = stepIndex + stride;
+  if (next >= 6) next -= 6;
+  stepIndex = next;
+  applyStep();
+}
+
+ISR(TIMER1_COMPB_vect) {
+  allOff();
+}
+
+void setPeriod(int hz, bool starting) {
+  const uint16_t rate = 6U * abs(hz);
+  const bool slow = abs(hz) < 17;
+  const uint32_t clock = F_CPU / (slow ? 64UL : 8UL);
+  const uint16_t ticks = clock / rate;
+  const uint16_t fraction = ((clock % rate) << 16) / rate;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    periodTicks = ticks;
+    periodFraction = fraction;
+    limitPulse = slow;
+    if (starting) {
+      stepIndex = 0;
+      stride = hz > 0 ? 1 : 5;
+      remainderTicks = 0;
+      TCNT1 = 0;
+      TIFR1 = _BV(OCF1A) | _BV(OCF1B);
+      scheduleStep();
+      applyStep();
+    }
+  }
 }
 
 void stopMotor() {
-  allOff();
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    TIMSK1 = 0;
+    TCCR1B = 0;
+    allOff();
+  }
   if (appliedHz != 0) {
     coasting = true;
     stopMs = millis();
@@ -52,7 +113,7 @@ void disconnectWeb() {
 }
 
 void setFrequency(int hz) {
-  if (hz == 0 || hz * appliedHz < 0) {
+  if (hz == 0 || (appliedHz && (hz < 0) != (appliedHz < 0))) {
     stopMotor();
     return;
   }
@@ -63,17 +124,23 @@ void setFrequency(int hz) {
   // Không vượt mức đặt thấp khi bắt đầu chạy.
   appliedHz = constrain(hz, -33, 33);
   rampMs = millis();
-  phase = 0;
-  stepIndex = 0;
   lastUs = micros();
-  applyStep();
+  setPeriod(appliedHz, true);
 }
 
-void adjustFrequency(int delta) {
+void adjustFrequency(bool up) {
   if (coasting) return;
-  const int next = constrain(targetHz + delta, -50, 50);
-  // Mức lẻ từ web cũng phải qua 0 trước khi đổi chiều.
-  setFrequency(next * targetHz < 0 ? 0 : next);
+  const int magnitude = abs(targetHz);
+  const bool away = targetHz == 0 || (targetHz > 0) == up;
+  int next = 0;
+  for (int level : levels) {
+    if (away ? level > magnitude : level >= magnitude) {
+      if (away) next = level;
+      break;
+    }
+    next = level;
+  }
+  setFrequency((targetHz == 0 ? up : targetHz > 0) ? next : -next);
 }
 
 void pollButtons() {
@@ -93,7 +160,7 @@ void pollButtons() {
     buttonsReleased = true;
   } else if (buttonsReleased) {
     buttonsReleased = false;
-    if (raw != 3) adjustFrequency(raw == 1 ? BUTTON_STEP_HZ : -BUTTON_STEP_HZ);
+    if (raw != 3) adjustFrequency(raw == 1);
   }
 }
 
@@ -113,17 +180,10 @@ void updateMotor() {
     disconnectWeb();
     return;
   }
-  if (energized && us - onUs >= MAX_ON_US) allOff();
-  // Tích lũy phần lẻ để tránh trôi tần số do làm tròn chu kỳ và thời gian loop.
-  phase += elapsed * 6UL * abs(appliedHz);
-  if (phase >= 1000000UL) {
-    phase -= 1000000UL;
-    stepIndex = (stepIndex + (appliedHz > 0 ? 1 : 5)) % 6;
-    applyStep();
-  }
   if (appliedHz != targetHz && now - rampMs >= 10) {
     rampMs = now;
     appliedHz += targetHz > appliedHz ? 1 : -1;
+    setPeriod(appliedHz, false);
   }
 }
 
@@ -135,7 +195,7 @@ void command(const char *line) {
   } else if (!strcmp(line, "M6,PING")) {
     if (connected) lastPingMs = millis();
   } else if (!strcmp(line, "M6,UP") || !strcmp(line, "M6,DOWN")) {
-    if (connected) adjustFrequency(line[3] == 'U' ? BUTTON_STEP_HZ : -BUTTON_STEP_HZ);
+    if (connected) adjustFrequency(line[3] == 'U');
   } else if (!strcmp(line, "M6,STOP")) {
     stopMotor();
   } else if (!strncmp(line, "M6,SET,", 7)) {
@@ -143,12 +203,12 @@ void command(const char *line) {
     const bool reverse = *digits == '-';
     if (reverse) ++digits;
     const size_t n = strlen(digits);
-    if (n == 0 || n > 2 || strspn(digits, "0123456789") != n) {
+    if (n == 0 || n > 4 || strspn(digits, "0123456789") != n) {
       disconnectWeb();
       return;
     }
     const int hz = atoi(digits);
-    if (hz > 50) disconnectWeb();
+    if (hz > MAX_HZ) disconnectWeb();
     else if (connected) setFrequency(reverse ? -hz : hz);
   } else {
     disconnectWeb();
@@ -182,6 +242,14 @@ void setup() {
     digitalWrite(pin, LOW);
     pinMode(pin, OUTPUT);
   }
+  for (uint8_t i = 0; i < 6; ++i) {
+    const uint8_t mask = commutationTable[i];
+    portHSteps[i] = (mask & 32) | ((mask & 16) << 2);
+    portBSteps[i] = ((mask & 8) << 1) | ((mask & 4) << 3)
+                  | ((mask & 2) << 5) | ((mask & 1) << 7);
+  }
+  TCCR1A = TCCR1B = TIMSK1 = 0;
+  OCR1B = 2500;  // 10 ms với prescaler 64 khi chu kỳ bước dài hơn giới hạn bật.
   pinMode(UP_PIN, INPUT_PULLUP);
   pinMode(DOWN_PIN, INPUT_PULLUP);
   Serial.begin(115200);
@@ -194,7 +262,7 @@ void loop() {
   const uint32_t now = millis();
   if (now - reportMs >= 100 && Serial.availableForWrite() >= 32) {
     reportMs = now;
-    Serial.print("MEGA6,2,");
+    Serial.print("MEGA6,3,");
     Serial.print(connected ? 1 : 0);
     Serial.print(',');
     Serial.print(targetHz);

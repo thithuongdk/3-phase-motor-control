@@ -1,6 +1,22 @@
 export const pins = ['D8_UH', 'D9_VH', 'D10_WH', 'D11_UL', 'D12_VL', 'D13_WL'];
 export const steps = [0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100];
 
+export const levels = Object.freeze([
+  0, 2, 4, 6, 8, 10, 30, 50, 70, 90, 100, 200, 300, 400, 500,
+  600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000
+]);
+export const maxHz = levels[levels.length - 1];
+
+/** @param {number} hz @param {number} direction */
+export function nextFrequency(hz, direction) {
+  const magnitude = Math.abs(hz);
+  if (!hz || hz * direction > 0) {
+    return Math.sign(direction) * (levels.find(level => level > magnitude) ?? maxHz);
+  }
+  const next = levels.findLast(level => level < magnitude);
+  return next ? Math.sign(hz) * next : 0;
+}
+
 export class MegaModel {
   target = 0;
   actual = 0;
@@ -12,26 +28,29 @@ export class MegaModel {
 
   get hz() { return Math.abs(this.actual); }
   get running() { return this.actual !== 0; }
-  get angleIncreasing() { return this.actual > 0; }
+  get angleIncreasing() { return this.actual < 0; }
 
-  // Sau khi đổi V/W ở motor, bước 0 cấp W+ V−, vector điện áp dây ở −60°.
+  // Với UV, VW, WU, bước 0 cấp V+ W− nên vector điện áp dây bắt đầu ở 120°.
   get electricalAngle() {
     if (!this.running) return 0;
-    const sector = this.step - 1 + Math.sign(this.actual) * this.phase / 1000000;
+    const sector = 2 - this.step - Math.sign(this.actual) * this.phase / 1000000;
     return ((sector + 6) % 6) * Math.PI / 3;
   }
 
+  /** @param {number} hz */
   set(hz, fromBoard = false) {
-    if (!Number.isInteger(hz) || Math.abs(hz) > 50) throw new RangeError('Invalid Mega frequency');
+    if (!Number.isInteger(hz) || Math.abs(hz) > maxHz) throw new RangeError('Invalid Mega frequency');
+    const preview = Math.abs(hz) > 50 || this.hz > 50;
     if (!hz || !this.actual || hz * this.actual < 0) {
       this.phase = this.step = 0;
       this.changed = this.ramp = this.time;
       this.actual = Math.max(-33, Math.min(33, hz));
     }
     this.target = hz;
-    if (fromBoard) this.actual = hz;
+    if (fromBoard || preview) this.actual = hz;
   }
 
+  /** @param {number} us */
   advance(us) {
     const dt = us - this.time;
     this.time = us;
