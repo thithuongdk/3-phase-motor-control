@@ -9,9 +9,8 @@ constexpr uint8_t gatePins[] = {8, 9, 10, 11, 12, 13};
 constexpr uint8_t commutationTable[] = {
   0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100
 };
-constexpr int levels[] = {0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000};
-constexpr int MAX_LEVEL = sizeof(levels) / sizeof(levels[0]) - 1;
-constexpr int MAX_HZ = levels[MAX_LEVEL];
+constexpr int MAX_HZ = 50;
+constexpr int BUTTON_STEP_HZ = 5;
 constexpr uint32_t TIMEOUT_MS = 750;
 constexpr uint32_t COAST_MS = 1000;
 constexpr uint8_t DEAD_TIME_US = 5;
@@ -126,20 +125,11 @@ void setFrequency(int hz) {
   setPeriod(appliedHz, true);
 }
 
-int levelIndex(int magnitude) {
-  for (int i = 0; i <= MAX_LEVEL; ++i) {
-    if (levels[i] == magnitude) return i;
-  }
-  return -1;
-}
-
 void adjustFrequency(bool up) {
   if (coasting) return;
-  const int index = levelIndex(abs(targetHz));
-  const int current = targetHz < 0 ? -index : index;
-  const int next = current + (up ? 1 : -1);
-  if (abs(next) > MAX_LEVEL) return;
-  setFrequency(next < 0 ? -levels[-next] : levels[next]);
+  const int delta = up ? BUTTON_STEP_HZ : -BUTTON_STEP_HZ;
+  const int next = constrain(targetHz + delta, -MAX_HZ, MAX_HZ);
+  setFrequency(next);
 }
 
 void pollButtons() {
@@ -202,12 +192,12 @@ void command(const char *line) {
     const bool reverse = *digits == '-';
     if (reverse) ++digits;
     const size_t n = strlen(digits);
-    if (n == 0 || n > 4 || strspn(digits, "0123456789") != n) {
+    if (n == 0 || n > 2 || strspn(digits, "0123456789") != n) {
       disconnectWeb();
       return;
     }
     const int hz = atoi(digits);
-    if (levelIndex(hz) < 0) disconnectWeb();
+    if (hz > MAX_HZ) disconnectWeb();
     else if (connected) setFrequency(reverse ? -hz : hz);
   } else {
     disconnectWeb();
@@ -261,7 +251,7 @@ void loop() {
   const uint32_t now = millis();
   if (now - reportMs >= 100 && Serial.availableForWrite() >= 32) {
     reportMs = now;
-    Serial.print("MEGA6,4,");
+    Serial.print("MEGA6,2,");
     Serial.print(connected ? 1 : 0);
     Serial.print(',');
     Serial.print(targetHz);

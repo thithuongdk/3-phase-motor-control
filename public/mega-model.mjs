@@ -1,22 +1,18 @@
 export const pins = ['D8_UH', 'D9_VH', 'D10_WH', 'D11_UL', 'D12_VL', 'D13_WL'];
 export const steps = [0b010001, 0b100001, 0b100010, 0b001010, 0b001100, 0b010100];
 
-export const levels = Object.freeze([0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000]);
-export const maxHz = levels[levels.length - 1];
+export const maxHz = 50;
+export const buttonStepHz = 5;
 
 /** @param {number} hz */
 export function isSetpoint(hz) {
-  return levels.includes(Math.abs(hz));
+  return Number.isInteger(hz) && Math.abs(hz) <= maxHz;
 }
 
 /** @param {number} hz @param {number} direction */
 export function nextFrequency(hz, direction) {
-  const magnitude = Math.abs(hz);
-  if (!hz || hz * direction > 0) {
-    return Math.sign(direction) * (levels.find(level => level > magnitude) ?? maxHz);
-  }
-  const next = levels.findLast(level => level < magnitude);
-  return next ? Math.sign(hz) * next : 0;
+  const next = Math.max(-maxHz, Math.min(maxHz, hz + direction * buttonStepHz));
+  return hz * next < 0 ? 0 : next;
 }
 
 export class MegaModel {
@@ -41,15 +37,14 @@ export class MegaModel {
 
   /** @param {number} hz */
   set(hz, fromBoard = false) {
-    if (!Number.isInteger(hz) || Math.abs(hz) > maxHz) throw new RangeError('Invalid Mega frequency');
-    const preview = Math.abs(hz) > 50 || this.hz > 50;
+    if (!isSetpoint(hz)) throw new RangeError('Invalid Mega frequency');
     if (!hz || !this.actual || hz * this.actual < 0) {
       this.phase = this.step = 0;
       this.changed = this.ramp = this.time;
       this.actual = Math.max(-33, Math.min(33, hz));
     }
     this.target = hz;
-    if (fromBoard || preview) this.actual = hz;
+    if (fromBoard) this.actual = hz;
   }
 
   /** @param {number} us */

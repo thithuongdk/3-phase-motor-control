@@ -71,10 +71,10 @@ void pressButton(int &buttonState) {
 }
 
 int main() {
-  static_assert(MAX_LEVEL == 10 && MAX_HZ == 8000);
+  static_assert(BUTTON_STEP_HZ == 5 && MAX_HZ == 50);
   setup();
   runMs(100);
-  assert(Serial.tx == "MEGA6,4,0,0,0,0\r\n" && !gates());
+  assert(Serial.tx == "MEGA6,2,0,0,0,0\r\n" && !gates());
   send("M6,SET,30");
   assert(!gates());
   send("M6,UP");
@@ -90,15 +90,15 @@ int main() {
   for (int sign : {1, -1}) {
     int &away = sign > 0 ? upState : downState;
     int &back = sign > 0 ? downState : upState;
-    for (int hz : levels) {
+    for (int hz = 0; hz <= MAX_HZ; hz += BUTTON_STEP_HZ) {
       if (hz) pressButton(away);
       assert(!connected && targetHz == sign * hz);
     }
     pressButton(away);
-    assert(targetHz == sign * 8000);
-    for (int i = int(std::size(levels)) - 2; i >= 0; --i) {
+    assert(targetHz == sign * 50);
+    for (int hz = MAX_HZ - BUTTON_STEP_HZ; hz >= 0; hz -= BUTTON_STEP_HZ) {
       pressButton(back);
-      assert(targetHz == sign * levels[i]);
+      assert(targetHz == sign * hz);
     }
     assert(!gates() && !TIMSK1 && coasting);
     pressButton(back);
@@ -107,7 +107,7 @@ int main() {
   }
   upState = LOW;
   runMs(1500);
-  assert(targetHz == 15 && !connected);
+  assert(targetHz == 5 && !connected);
   downState = LOW;
   runMs(40);
   assert(!targetHz && !gates());
@@ -117,7 +117,7 @@ int main() {
   downState = HIGH;
   runMs(40);
   pressButton(downState);
-  assert(targetHz == -15);
+  assert(targetHz == -5);
   send("M6,OPEN");
   assert(coasting && !targetHz);
   for (int i=0; i<6; ++i) {
@@ -125,14 +125,15 @@ int main() {
     runMs(200);
   }
   send("M6,UP");
-  assert(targetHz == 15);
+  assert(targetHz == 5);
   pressButton(upState);
-  assert(targetHz == 30);
+  assert(targetHz == 10);
+  send("M6,SET,48");
   send("M6,UP");
   assert(targetHz == 50);
   send("M6,DOWN");
-  assert(targetHz == 30);
-  send("M6,SET,15");
+  assert(targetHz == 45);
+  send("M6,SET,2");
   send("M6,DOWN");
   assert(!targetHz && !gates());
   runMs(1001);
@@ -145,7 +146,7 @@ int main() {
       const bool slow = magnitude < 17;
       assert(bool(TIMSK1 & _BV(OCIE1B)) == slow);
       uint32_t ticks = 0;
-      const int count = magnitude == MAX_HZ ? 48000 : 60;
+      const int count = 6 * magnitude;
       for (int step = 1; step <= count; ++step) {
         if (slow) {
           assert(OCR1B * prescaler == 160000 && OCR1B < OCR1A);
@@ -163,14 +164,11 @@ int main() {
     }
     send("M6,OPEN");
     send("M6,SET," + std::to_string(sign * MAX_HZ));
-    assert(targetHz == sign * 8000 && appliedHz == sign * 33);
-    for (int i = 0; i < 400; ++i) {
-      send("M6,PING");
-      runMs(200);
-    }
+    assert(targetHz == sign * 50 && appliedHz == sign * 33);
+    runMs(170);
     assert(appliedHz == targetHz && connected);
     send(sign > 0 ? "M6,DOWN" : "M6,UP");
-    assert(targetHz == sign * 4000);
+    assert(targetHz == sign * 45);
     send("M6,SET," + std::to_string(-sign * MAX_HZ));
     assert(coasting && !targetHz && !gates() && !TIMSK1);
     runMs(1001);
@@ -191,7 +189,18 @@ int main() {
   send("M6,STOP");
   assert(!gates());
   runMs(1100);
-  for (auto bad : {"M6,SET,1", "M6,SET,-14", "M6,SET,16", "M6,SET,7000", "M6,SET,8001", "M6,SET,-8001", "M6,SET,10000", "M6,SET,2x", "M6,SET,", "M6,SET,9999999999999999", "STM32"}) {
+  for (int sign : {-1, 1}) {
+    send("M6,OPEN");
+    for (int hz = 1; hz <= MAX_HZ; ++hz) {
+      send("M6,SET," + std::to_string(sign * hz));
+      assert(connected && targetHz == sign * hz);
+    }
+    send("M6,SET," + std::to_string(sign * 3));
+    send(sign > 0 ? "M6,DOWN" : "M6,UP");
+    assert(!targetHz && !appliedHz && !gates() && coasting);
+    runMs(1001);
+  }
+  for (auto bad : {"M6,SET,51", "M6,SET,-51", "M6,SET,8000", "M6,SET,10000", "M6,SET,2x", "M6,SET,", "M6,SET,9999999999999999", "STM32"}) {
     send("M6,OPEN");
     send("M6,SET,15");
     assert(gates());
@@ -208,5 +217,5 @@ int main() {
   send("M6,PING");
   send("M6,SET,30");
   assert(!connected && !gates());
-  std::cout << "PASS: up/down buttons, debounce, simultaneous press, signed 1-8000 Hz, phase order, pulse limit, stop, reversal, malformed input, timeout, wrap\n";
+  std::cout << "PASS: up/down buttons, debounce, simultaneous press, signed 1-50 Hz, phase order, pulse limit, stop, reversal, malformed input, timeout, wrap\n";
 }

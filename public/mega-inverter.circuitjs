@@ -146,7 +146,7 @@
     <ext nm="WH D10" nd="5" ps="10" sd="3"/>
     <ext nm="WL D13" nd="6" ps="11" sd="3"/>
     <x x="80 56 140 56" f="4" si="24" te="Arduino Mega 2560 | ATmega2560"/>
-    <x x="80 90 140 90" f="4" si="16" te="D2 tăng / D3 giảm một nấc. Nhấn cả hai để dừng."/>
+    <x x="80 90 140 90" f="4" si="16" te="D2 tăng / D3 giảm 5 Hz. Nhấn cả hai để dừng."/>
     <x x="80 116 140 116" f="4" si="14" te="Sáu bước, dead time 5 µs. Thời gian bật mỗi bước tối đa 10 ms."/>
     <ExtVoltage x="168 144 120 144" nn="1" wf="1" fr="50" maxv="5" nm="D8_UH"/>
     <ln x="168 144 232 144" te="UH"/>
@@ -165,7 +165,7 @@
     <x x="80 362 140 362" f="4" si="16" te="Pha W    D10 → WH       D13 → WL"/>
     <x x="80 400 140 400" f="4" si="16" te="Mô hình giả định thứ tự dây như trên. Đối chiếu với mạch thực tế." co="#7dd3fc"/>
     <x x="80 426 140 426" f="4" si="15" te="Dấu dương đi từ bước 0 đến 5. Dấu âm đi theo thứ tự ngược lại."/>
-    <x x="80 464 140 464" f="4" si="15" te="21 nấc từ −8 đến +8 kHz. Tại 0 Hz cả sáu ngõ ra đều tắt."/>
+    <x x="80 464 140 464" f="4" si="15" te="21 nấc từ −50 đến +50 Hz. Tại 0 Hz cả sáu ngõ ra đều tắt."/>
     <x x="80 490 140 490" f="4" si="15" te="Khởi động tối đa 33 Hz. Thay đổi tiếp 1 Hz mỗi 10 ms."/>
     <x x="80 516 140 516" f="4" si="15" te="D2 và D3 dùng INPUT_PULLUP. Chống dội 30 ms."/>
     <x x="80 552 140 552" f="4" si="16" te="USB Serial 115200 baud / mức logic 0–5 V" co="#7dd3fc"/>
@@ -220,7 +220,7 @@
     <x x="55 478 115 478" f="4" si="15" te="Hai IGBT và diode hồi dòng nối chung tại đầu ra pha."/>
   </ccm>
   <x x="60 75 120 75" f="4" si="24" te="Mega 2560" co="#7dd3fc"/>
-  <x x="60 103 120 103" f="4" si="15" te="6 bước / 0–5 V / −8…+8 kHz" co="#7dd3fc"/>
+  <x x="60 103 120 103" f="4" si="15" te="6 bước / 0–5 V / −50…+50 Hz" co="#7dd3fc"/>
   <x x="366 75 426 75" f="4" si="24" te="Gate drivers U / V / W" co="#c4b5fd"/>
   <x x="366 103 426 103" f="4" si="15" te="24 V → DC/DC cách ly → 15 V / 2 kênh" co="#c4b5fd"/>
   <x x="767 75 827 75" f="4" si="24" te="IGBT half-bridge modules" co="#fdba74"/>
@@ -308,7 +308,7 @@
   <Ammeter x="1168 304 1216 304" f="2" me="0" sc="0"/>
   <ln x="76 427 30 427" te="COM"/>
   <g x="76 427 76 451"/>
-  <x x="60 404 120 404" f="4" si="13" te="D2 tăng / D3 giảm một nấc" co="#7dd3fc"/>
+  <x x="60 404 120 404" f="4" si="13" te="D2 tăng / D3 giảm 5 Hz" co="#7dd3fc"/>
   <ThreePhaseMotor x="1232 272 1408 272" f="256" rs="1.305" rr="2.448" ls="0.0882" lr="0.0891" lm="0.0861" b="0.05" j="0.0030"/>
   <Ammeter x="1232 176 1254 188" f="0" me="0" sc="0"/>
   <w x="1408 272 1386 260"/>

@@ -198,7 +198,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <section class="controls" aria-label="Điều khiển Arduino Mega 2560">
 <div class="control">
 <strong>Tần số đặt · <span id="level-frequency">0 Hz</span></strong>
-<div class="level-buttons"><button id="minus" title="Giảm một nấc · D3" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="plus" title="Tăng một nấc · D2" type="button" disabled>+ Tăng</button></div>
+<div class="level-buttons"><button id="minus" title="Giảm 5 Hz · D3" type="button" disabled>− Giảm</button><output id="setpoint" aria-live="polite">0 · Dừng</output><button id="plus" title="Tăng 5 Hz · D2" type="button" disabled>+ Tăng</button></div>
 </div>
 <div class="control-actions"><button id="stop" type="button">Dừng</button><button id="reset" type="button">Đặt lại</button><button id="expand" type="button" aria-label="Phóng to sơ đồ">Phóng to</button></div>
 <div class="values"><span>Tần số mô phỏng <strong id="actual">0 Hz</strong></span><span id="state">Đang tải</span></div>
@@ -245,9 +245,9 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <div class="measurement-stack">
 <section class="frequency-panel" id="mega-frequency" aria-labelledby="frequency-title">
 <h2 id="frequency-title">Tần số đầu ra Mega 2560 trong mô phỏng</h2>
-<p><strong>8 kHz là tần số điện đặt tối đa.</strong> Chỉ thử tín hiệu logic khi đã ngắt tầng công suất. Chưa xác minh driver, IGBT và động cơ ở dải này.</p>
-<div class="manual"><label for="hz">Đặt tần số (Hz)</label><input id="hz" type="number" min="-8000" max="8000" step="1" value="0" required><input id="slider" aria-label="Đặt tần số điện" type="range" min="-10" max="10" step="1" value="0"></div>
-<p>Dùng nút −, nút + hoặc thanh trượt để chọn nấc. Có thể nhập tần số của một nấc rồi nhấn Enter.</p><p id="note" role="status"></p>
+<p><strong>Dải tần số điện từ −50 đến +50 Hz.</strong> Chỉ thử tín hiệu logic khi đã ngắt tầng công suất. Chưa xác minh driver, IGBT và động cơ ở dải này.</p>
+<div class="manual"><label for="hz">Đặt tần số (Hz)</label><input id="hz" type="number" min="-50" max="50" step="1" value="0" required><input id="slider" aria-label="Đặt tần số điện" type="range" min="-50" max="50" step="1" value="0"></div>
+<p>Nút − và + thay đổi 5 Hz mỗi lần nhấn. Để chỉnh từng Hz, thả thanh trượt hoặc nhập số nguyên rồi nhấn Enter.</p><p id="note" role="status"></p>
 <div class="frequency-legend"><span>Thời gian mô phỏng <strong id="simtime">0 ms</strong></span><span class="emitted">━ Đang phát <strong id="frequency-output">0 Hz</strong></span><span class="command">┄ Tần số đặt <strong id="frequency-command">0 Hz</strong></span></div>
 <span class="chart-unit">Tần số điện (Hz)</span>
 <canvas class="frequency-chart" id="frequency-chart" role="img" aria-label="Đồ thị tần số điện Mega đang phát và tần số đặt theo thời gian mô phỏng"></canvas>
@@ -258,7 +258,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <div><dt>Đạt tần số tương ứng tốc độ đặt</dt><dd id="frequency-delay">Chưa đo</dd></div>
 <div><dt>Rotor đạt 0,1 RPM</dt><dd id="rotor-delay">Chưa đo</dd></div>
 </dl>
-<p>Mega khởi động ở tối đa 33 Hz và thay đổi 1 Hz mỗi 10 ms. Khi không dùng USB, mô phỏng áp dụng ngay các thay đổi có tần số trên 50 Hz. Sau khi dừng, firmware chờ ít nhất 1 giây trước khi nhận lệnh chạy lại.</p>
+<p>Mega khởi động ở tối đa 33 Hz và thay đổi 1 Hz mỗi 10 ms. Sau khi dừng, firmware chờ ít nhất 1 giây trước khi nhận lệnh chạy lại.</p>
 <p>Đo từ khi mô phỏng nhận mức đặt mới. Thời gian thực lấy từ trình duyệt, thời gian mô phỏng và RPM lấy từ CircuitJS. Độ trễ này không đo trên motor thật.</p>
 </section>
 <details class="scope-guide" id="scope-guide">
@@ -273,7 +273,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <p class="scope-units"><strong>Thứ tự 6 bước.</strong> D9+D13 → D8+D13 → D8+D12 → D10+D12 → D10+D11 → D9+D11. Mỗi lần chuyển bước có khoảng tắt 5 µs trong mô phỏng. Dưới 17 Hz, mỗi bước chỉ bật khoảng 10 ms rồi tắt đến bước kế tiếp.</p>
 <p class="scope-units">Bấm đúp bo gate driver hoặc module SEMiX, rồi bấm đúp kênh H/L để xem sơ đồ bên trong.</p>
 </details>
-<details class="level-guide help" id="speed-levels"><summary>21 nấc từ −8 kHz đến +8 kHz</summary><p>Mỗi bên có 10 nấc gồm 15, 30, 50, 100, 200, 500, 1.000, 2.000, 4.000 và 8.000 Hz. Nấc 0 dừng phát xung. Về 0 và chờ rotor dừng hẳn trước khi đổi dấu.</p>
+<details class="level-guide help" id="speed-levels"><summary>21 nấc từ −50 đến +50 Hz</summary><p>Mỗi bên có 10 nấc từ 5 đến 50 Hz, cách nhau 5 Hz. Tại 0 Hz, cả sáu ngõ ra đều tắt. Về 0 và chờ rotor dừng hẳn trước khi đổi dấu.</p>
 <p>Không có USB, các nút chỉ điều khiển mô phỏng. Khi kết nối, công tắc Nút trên board khóa lệnh đổi tần số từ web. Nút mô phỏng cho phép điều khiển trực tiếp. D2 và D3 vẫn hoạt động ở cả hai chế độ. Khi chuyển chế độ, board về 0 Hz.</p></details>
 </div>
 <aside class="measurement-stack" aria-label="Tốc độ động cơ">
@@ -344,12 +344,12 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <tr><td>VL · V dưới</td><td>D12</td><td>PB6</td><td>OUTPUT</td><td>L driver V</td></tr>
 <tr><td>WH · W trên</td><td>D10</td><td>PB4</td><td>OUTPUT</td><td>H driver W</td></tr>
 <tr><td>WL · W dưới</td><td>D13</td><td>PB7</td><td>OUTPUT</td><td>L driver W · dùng chung LED L</td></tr>
-<tr><td>Tăng</td><td>D2</td><td>PE4</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · tăng một nấc</td></tr>
-<tr><td>Giảm</td><td>D3</td><td>PE5</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · giảm một nấc</td></tr>
+<tr><td>Tăng</td><td>D2</td><td>PE4</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · +5 Hz</td></tr>
+<tr><td>Giảm</td><td>D3</td><td>PE5</td><td>INPUT_PULLUP</td><td>Nút thường hở về GND · −5 Hz</td></tr>
 <tr><td>COM logic</td><td>GND</td><td>GND</td><td>Mốc 0 V</td><td>COM đầu vào ba driver và hai nút</td></tr>
 </tbody></table></div>
 <p class="connection-note">Tên các pha UH/UL, VH/VL, WH/WL là giả định của CircuitJS. Sketch chỉ định thứ tự D8–D13. Cần đối chiếu với dây thực tế. Mạch mô phỏng dùng logic 0–5 V, bus DC 300 V và điện trở đầu vào 180 Ω theo mô hình hiện có.</p>
-<p>Với sketch v4, mỗi lần nhấn đổi một nấc, giữ không lặp. Nhấn cả hai nút để dừng. Nhả cả hai ít nhất 30 ms trước khi nhấn tiếp. Hai nút hoạt động cả khi không cắm USB.</p>
+<p>Mỗi lần nhấn đổi 5 Hz, giữ không lặp. Nhấn cả hai nút để dừng. Nhả cả hai ít nhất 30 ms trước khi nhấn tiếp. Hai nút hoạt động cả khi không cắm USB.</p>
 <p class="connection-note">Ngắt nguồn công suất khi cắm USB, nạp hoặc mở cổng vì Mega có thể reset. Kiểm tra riêng trạng thái D13 khi khởi động. Mốc emitter phía gate và COM logic thuộc hai phía cách ly. Firmware chưa đo dòng hay tốc độ rotor. Nút Dừng trên web không thay thế ngắt khẩn cấp phần cứng.</p>
 <h3>Nguồn, nút trên board và nạp chương trình</h3>
 <div class="board-table-wrap"><table class="board-table" id="board-service-table"><thead><tr><th>Tên trên board</th><th>Chân hoặc cổng</th><th>Chức năng</th></tr></thead><tbody>
@@ -383,7 +383,7 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 <details class="component-guide" id="component-guide" open>
 <summary>Arduino Mega và linh kiện công suất</summary>
 <p>Tra GPIO và phân công các chân trong <a href="#mega-pinmap">bảng chân Mega 2560</a>. Tệp mạch cần trang web để phát sáu nguồn logic theo thời gian CircuitJS.</p>
-<p>Ngắt nguồn công suất trước khi nạp và thử tín hiệu. Giải nén ZIP, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE, chọn Mega 2560 và cổng USB rồi Upload. Đóng Serial Monitor và Serial Plotter. Trong Chrome hoặc Edge trên máy tính, bấm Kết nối Mega và chọn cổng của board. Kết nối bắt đầu ở 0 Hz. Khi ẩn trang, web yêu cầu dừng. Nếu mất heartbeat 750 ms, firmware tắt cả sáu ngõ ra.</p>
+<p>Nếu board đang dùng sketch v3 hoặc v4, hãy nạp lại bản ±50 Hz. Ngắt nguồn công suất trước khi nạp và thử tín hiệu. Giải nén ZIP, mở <code>mega_web/mega_web.ino</code> trong Arduino IDE, chọn Mega 2560 và cổng USB rồi Upload. Đóng Serial Monitor và Serial Plotter. Trong Chrome hoặc Edge trên máy tính, bấm Kết nối Mega và chọn cổng của board. Kết nối bắt đầu ở 0 Hz. Khi ẩn trang, web yêu cầu dừng. Nếu mất heartbeat 750 ms, firmware tắt cả sáu ngõ ra.</p>
 <div class="component-grid">
 <section aria-labelledby="hcpl-pinout">
 <h3 id="hcpl-pinout">HCPL-3120 nhìn từ trên</h3>
@@ -413,4 +413,4 @@ input[type=range]{accent-color:#7dd3fc;width:min(210px,55vw);margin:0}
 </details>
 </section>
 </div>
-</main><script type="module" src="mega.js?v=9"></script></body></html>
+</main><script type="module" src="mega.js?v=10"></script></body></html>

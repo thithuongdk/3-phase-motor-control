@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {MegaModel, levels, maxHz, isSetpoint, nextFrequency, pins, steps} from '../../public/mega-model.mjs';
+import {MegaModel, buttonStepHz, maxHz, isSetpoint, nextFrequency, pins, steps} from '../../public/mega-model.mjs';
 
 import {createVoltageMeasurement} from './transform-signals.mjs';
 import {frameDuty} from './transform-view.mjs';
@@ -21,54 +21,36 @@ test('CircuitJS maps the six sketch outputs in D8 to D13 order', () => {
 
 test('Web and Mega buttons follow all 21 levels and stop at zero', () => {
   const sketch = read('../mega/mega_web/mega_web.ino');
-  const firmwareLevels = sketch.match(/levels\[\] = \{([^}]+)\}/)[1].split(',').map(Number);
-  assert.deepEqual(levels, [0, 15, 30, 50, 100, 200, 500, 1000, 2000, 4000, 8000]);
-  assert.deepEqual(firmwareLevels, levels);
-  assert.equal(isSetpoint(0), true);
-  for (const invalid of [1, 14, 16, 7000, 8001, NaN, Infinity]) {
-    assert.equal(isSetpoint(invalid), false);
-    assert.equal(isSetpoint(-invalid), false);
-  }
+  assert.equal(maxHz, 50);
+  assert.equal(buttonStepHz, 5);
+  assert.ok(sketch.includes('constexpr int MAX_HZ = ' + maxHz + ';'));
+  assert.ok(sketch.includes('constexpr int BUTTON_STEP_HZ = ' + buttonStepHz + ';'));
   for (const sign of [-1, 1]) {
     let hz = 0;
-    for (const level of levels.slice(1)) {
+    for (let i = 1; i <= 10; i++) {
       hz = nextFrequency(hz, sign);
-      assert.equal(hz, level * sign);
-      assert.ok(isSetpoint(hz));
+      assert.equal(hz, i * 5 * sign);
     }
     assert.equal(nextFrequency(hz, sign), maxHz * sign);
-    for (const level of levels.slice(0, -1).reverse()) {
+    for (let i = 9; i >= 0; i--) {
       hz = nextFrequency(hz, -sign);
-      assert.equal(hz, level ? level * sign : 0);
+      assert.equal(hz, i ? i * 5 * sign : 0);
     }
-    assert.equal(nextFrequency(sign, -sign), 0);
-    assert.equal(nextFrequency(95 * sign, sign), 100 * sign);
-    assert.equal(nextFrequency(95 * sign, -sign), 50 * sign);
+    assert.equal(nextFrequency(3 * sign, -sign), 0);
+    assert.equal(nextFrequency(48 * sign, sign), 50 * sign);
+    assert.equal(nextFrequency(17 * sign, -sign), 12 * sign);
   }
 });
 
-test('High-frequency preview keeps all six sectors and a blank interval per step', () => {
-  for (const sign of [-1, 1]) {
-    const model = new MegaModel();
-    for (const hz of levels.filter(level => level > 50)) {
-      model.set(hz * sign);
-      assert.equal(model.actual, hz * sign);
-    }
-    let count = 0, previous = 0;
-    for (let us = 0; us < 100000; us += 5) {
-      const mask = model.advance(us);
-      if (mask && mask !== previous) {
-        assert.equal(previous, 0);
-        assert.equal(mask, steps[(6 + sign * (count % 6)) % 6]);
-        count++;
-      }
-      previous = mask;
-    }
-    assert.equal(count, 4800);
-    model.set(50 * sign);
-    assert.equal(model.actual, 50 * sign);
-    model.set(0);
-    assert.equal(model.advance(100000), 0);
+test('Manual and slider commands accept every whole Hz in the signed range', () => {
+  const html = read('../../public/index.html');
+  for (const id of ['hz', 'slider']) {
+    assert.match(html, new RegExp('id="' + id + '"[^>]*min="-50" max="50" step="1"'));
+  }
+  for (let hz = -50; hz <= 50; hz++) assert.ok(isSetpoint(hz));
+  for (const hz of [51, -51, 8000, -8000, 1.5, NaN, Infinity]) {
+    assert.equal(isSetpoint(hz), false);
+    assert.throws(() => new MegaModel().set(hz), RangeError);
   }
 });
 
@@ -110,7 +92,7 @@ test('Local ramp and USB feedback use distinct frequency sources', () => {
     assert.equal(model.actual, 21 * sign);
     model.set(0, true);
     assert.equal(model.advance(170005), 0);
-    assert.throws(() => model.set(8001 * sign));
+    assert.throws(() => model.set(51 * sign));
   }
 });
 
